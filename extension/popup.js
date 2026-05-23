@@ -22,7 +22,7 @@ var lessonDropdown = document.getElementById("lessonDropdown");
 const PLEASE_LOGIN_MESSAGE = "Please login to use the extension...";
 const READY_TO_PROCESS_MESSAGE = "Ready to process...";
 const EXTENSION_SECRET_KEY = "SuperSecretKey_hongHa_321";
-const EMPTY_ANSWER = ["→ \n", "", "→"];
+const EMPTY_ANSWER = ["→ \n", "", "→", undefined, null];
 const IS_CORRECT_ANSWER = "✅ Đúng";
 var lessons = [];
 let currentLesson;
@@ -316,8 +316,8 @@ function checkEnableProcessButton() {
 
 //Get content by doc id and tab id
 async function processDocs() {
-  const links = await fetchStudents(classDropdown.value);
-  // const links = parseDocLinks(document.getElementById("docLinks").value);
+  // const links = await fetchStudents(classDropdown.value);
+  const links = parseDocLinks(document.getElementById("docLinks").value);
   if (!links.length) {
     alert("No student documents found for this class.");
     return;
@@ -905,7 +905,7 @@ function generateOverallFeedback(gradingResults) {
   );
   // TH1: Tất cả đều đúng
   if (isAllCorrect) {
-    return " Làm tốt lắm, cố gắng phát huy phong độ này nhé em!💯🔥";
+    return " Làm tốt lắm, hãy cố gắng phát huy phong độ này nhé!💯🔥";
   }
   // Kiểm tra xem có câu nào đúng hay không
   const hasAnyCorrect = gradingResults.some(
@@ -913,7 +913,7 @@ function generateOverallFeedback(gradingResults) {
   );
   // TH2: Không có câu nào đúng (toàn bộ là sai)
   if (!hasAnyCorrect) {
-    return "  Cô đã chữa bài cho em rồi, hãy rút kinh nghiệm và cố gắng hơn nữa nhé!🔥🔥";
+    return "  Cô đã chữa bài rồi, hãy rút kinh nghiệm và cố gắng hơn nữa nhé!🔥🔥";
   }
   // Kiểm tra xem có câu nào bị sai không (khác Đúng và không bị rỗng/null)
   const hasAnyWrong = gradingResults.some(
@@ -921,7 +921,7 @@ function generateOverallFeedback(gradingResults) {
   );
   // TH3: Hỗn hợp (có câu đúng, có câu sai)
   if (hasAnyCorrect && hasAnyWrong) {
-    return " Hãy rút kinh nghiệm và cố gắng hơn nhé em!🔥🔥";
+    return " Hãy rút kinh nghiệm và cố gắng hơn nữa nhé!🔥🔥";
   }
   return ""; // Trường hợp mặc định nếu không khớp các điều kiện trên
 }

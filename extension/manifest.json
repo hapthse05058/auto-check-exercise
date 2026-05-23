@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AI Exercise Checker",
   "version": "1.0",
-  "permissions": ["identity", "identity.email", "storage", "scripting", "tabs"],
+  "permissions": ["identity", "identity.email", "storage", "activeTab"],
   "oauth2": {
     "client_id": "159733287448-jtf963s4659vl9oh6480bh125dhc2d5p.apps.googleusercontent.com",
     "scopes": [
