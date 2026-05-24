@@ -26,32 +26,79 @@ const EMPTY_ANSWER = ["→ \n", "", "→", undefined, null];
 const IS_CORRECT_ANSWER = "✅ Đúng";
 var lessons = [];
 let currentLesson;
+let classList = [];
+let selectedClass;
 
 function handleAfterLogout() {
   statusDiv().innerText = PLEASE_LOGIN_MESSAGE;
   container.style.display = "none";
   loginBtn.style.display = "block";
   logoutBtn.style.display = "none";
+  sessionStorage.removeItem("teacherInfo");
 }
-function handleAfterLogin() {
+
+function setTeacherInfoToSessionStorage(teacherInfo) {
+  if (!teacherInfo) return;
+  sessionStorage.setItem("teacherInfo", JSON.stringify(teacherInfo));
+}
+
+function getTeacherInfoFromSessionStorage() {
+  const raw = sessionStorage.getItem("teacherInfo");
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    console.warn("Invalid teacherInfo in sessionStorage", error);
+    sessionStorage.removeItem("teacherInfo");
+    return null;
+  }
+}
+
+async function loadTeacherInfo() {
+  const storedTeacher = getTeacherInfoFromSessionStorage();
+  if (storedTeacher && storedTeacher.id) {
+    return storedTeacher;
+  }
+
+  statusDiv().innerText = "Loading teacher info...";
+  const token = await ensureValidToken();
+  const response = await fetch(`${DOMAIN_BE}/teacher-info`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "x-api-key": EXTENSION_SECRET_KEY,
+    },
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch teacher info");
+  }
+  const teacherInfo = await response.json();
+  setTeacherInfoToSessionStorage(teacherInfo);
+  return teacherInfo;
+}
+
+async function handleAfterLogin() {
   statusDiv().innerText = READY_TO_PROCESS_MESSAGE;
   container.style.display = "block";
   loginBtn.style.display = "none";
   logoutBtn.style.display = "block";
-  console.log("Login successful! Token stored.");
-  // Fetch classes after login
-  fetchClasses();
+
+  try {
+    await loadTeacherInfo();
+    await fetchClasses();
+  } catch (error) {
+    console.error("Post-login error:", error);
+    statusDiv().innerText = "Failed to load teacher data. Please login again.";
+  }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  console.log("Popup has initialized!");
   // 1. Initialize global variables or UI
   const status = document.getElementById("status");
   // 2. Load stored data (like your accessToken)
   const data = await chrome.storage.local.get(["access_token"]);
   if (data.access_token) {
-    console.log("Token found on init:", data.access_token);
-    handleAfterLogin();
+    await handleAfterLogin();
   } else {
     handleAfterLogout();
   }
@@ -60,10 +107,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   classDropdown.addEventListener("change", async () => {
     const classId = classDropdown.value;
     if (classId) {
+      selectedClass = classList.find(cls => cls.id === classId);
       lessonDropdown.disabled = true;
       lessonDropdown.innerHTML = '<option value="">Select Lesson</option>';
-      await fetchLessons(classId);
+      await fetchLessons(selectedClass?.classType);
     } else {
+      selectedClass = null;
       lessonDropdown.disabled = true;
       lessonDropdown.innerHTML = '<option value="">Select Lesson</option>';
     }
@@ -100,7 +149,6 @@ async function ensureValidToken() {
     result.expiry_date &&
     result.expiry_date - now > 300000
   ) {
-    // handleAfterLogin();
     return result.access_token;
   }
 
@@ -155,7 +203,7 @@ async function refreshSilentToken() {
       refresh_token_expires_date: data.refresh_token_expires_date,
     });
 
-    handleAfterLogin();
+    await handleAfterLogin();
     return data.access_token;
   } catch (error) {
     console.error("Refresh error:", error);
@@ -168,16 +216,24 @@ async function refreshSilentToken() {
 async function fetchClasses() {
   try {
     const token = await ensureValidToken();
-    const response = await fetch(`${DOMAIN_BE}/classes`, {
+    let teacherInfo = getTeacherInfoFromSessionStorage();
+    if (!teacherInfo || !teacherInfo.id) {
+      teacherInfo = await loadTeacherInfo();
+    }
+    if (!teacherInfo || !teacherInfo.id) {
+      throw new Error("Teacher information is missing.");
+    }
+
+    const response = await fetch(`${DOMAIN_BE}/classes?teacherId=${encodeURIComponent(teacherInfo.id)}`, {
       method: "GET",
       headers: {
-        "Authorization": `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
         "x-api-key": EXTENSION_SECRET_KEY,
       },
     });
     if (!response.ok) throw new Error("Failed to fetch classes");
-    const classes = await response.json();
-    populateClassDropdown(classes);
+    classList = await response.json();
+    populateClassDropdown(classList);
   } catch (error) {
     console.error("Error fetching classes:", error);
     statusDiv().innerText = "Failed to load classes.";
@@ -194,10 +250,10 @@ function populateClassDropdown(classes) {
   });
 }
 
-async function fetchLessons(classId) {
+async function fetchLessons(classType) {
   try {
     const token = await ensureValidToken();
-    const response = await fetch(`${DOMAIN_BE}/lessons?classId=${classId}`, {
+    const response = await fetch(`${DOMAIN_BE}/lessons?classType=${encodeURIComponent(classType)}`, {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${token}`,
@@ -208,7 +264,8 @@ async function fetchLessons(classId) {
     lessons = await response.json();
     populateLessonDropdown(lessons);
 
-    currentLesson = await fetchCurrentLesson(classId);
+    const classId = selectedClass?.id;
+    currentLesson = classId ? await fetchCurrentLesson(classId) : null;
     if (currentLesson && lessons.some((lesson) => lesson.id === currentLesson)) {
       lessonDropdown.value = currentLesson;
     }
@@ -316,8 +373,8 @@ function checkEnableProcessButton() {
 
 //Get content by doc id and tab id
 async function processDocs() {
-  // const links = await fetchStudents(classDropdown.value);
-  const links = parseDocLinks(document.getElementById("docLinks").value);
+  const links = await fetchStudents(classDropdown.value);
+  // const links = parseDocLinks(document.getElementById("docLinks").value);
   if (!links.length) {
     alert("No student documents found for this class.");
     return;
@@ -464,13 +521,13 @@ document.getElementById("loginBtn").onclick = () => {
         const tokens = await response.json();
 
         // Lưu Access Token và Refresh Token vào storage
-        chrome.storage.local.set({
+        await chrome.storage.local.set({
           access_token: tokens.access_token,
           refresh_token: tokens.refresh_token, // Lưu Refresh Token ở đây
           refresh_token_expires_date: tokens.refresh_token_expires_date, // Lưu thời gian hết hạn của Refresh Token
           expiry_date: tokens.expiry_date,
         });
-        handleAfterLogin();
+        await handleAfterLogin();
         status.innerText = READY_TO_PROCESS_MESSAGE;
       }
     },
@@ -567,10 +624,11 @@ document.getElementById("logoutBtn").onclick = () => {
   });
 };
 
+//Last index is index of the table which contains overall feedback
 const TAB_NAME_LIST = [
   { tableIndex: [5, 6], tabName: "BUỔI 02" },
   { tableIndex: [5, 6], tabName: "BUỔI 03" },
-  { tableIndex: [5, 6, 7, 8, 9], tabName: "BUỔI 04" }, //only 5 6 7 8
+  { tableIndex: [5, 6, 7, 8, 9], tabName: "BUỔI 04" },
   { tableIndex: [5, 6, 7, 8], tabName: "BUỔI 05" },
   { tableIndex: [7, 8, 9, 10], tabName: "BUỔI 09" },
   { tableIndex: [7, 8], tabName: "BUỔI 10" },
@@ -749,6 +807,7 @@ function getQesAndAnsFromPartIVOfTheTargetTab(targetTab) {
     quesAndAnsArrPartIV = getQuesAndAnsForNormalLession(exercisePart4);
   }
 
+  // console.log(quesAndAnsArrPartIV)
   //Filter to get elements which contain answer
   let finalArr = quesAndAnsArrPartIV.filter(item => {
     if (!EMPTY_ANSWER.includes(item.answer?.trim())) {
@@ -883,7 +942,6 @@ async function writeToGGDocFile(agentResponse, student, accessToken) {
         console.error("Detail:", err);
         throw new Error("Lỗi cập nhật Google Doc");
       }
-      console.log("Đã cập nhật bảng thành công với format in đậm!");
     }
 
   } catch (error) {
@@ -985,10 +1043,10 @@ function createStyledTextRequests(text, baseIndex, tabId) {
       requests.push({
         updateTextStyle: {
           range: { startIndex: start, endIndex: start + plainTextBefore.length, tabId: tabId },
-          textStyle: { 
+          textStyle: {
             bold: false,
             italic: false,
-            underline: false 
+            underline: false
           },
           fields: resetFields
         },
@@ -1006,10 +1064,10 @@ function createStyledTextRequests(text, baseIndex, tabId) {
     requests.push({
       updateTextStyle: {
         range: { startIndex: boldStart, endIndex: boldStart + boldText.length, tabId: tabId },
-        textStyle: { 
+        textStyle: {
           bold: true,
           italic: false,
-          underline: false 
+          underline: false
         },
         fields: resetFields
       },
@@ -1029,10 +1087,10 @@ function createStyledTextRequests(text, baseIndex, tabId) {
     requests.push({
       updateTextStyle: {
         range: { startIndex: finalStart, endIndex: finalStart + remainingText.length, tabId: tabId },
-        textStyle: { 
+        textStyle: {
           bold: false,
           italic: false,
-          underline: false 
+          underline: false
         },
         fields: resetFields
       },

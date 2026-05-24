@@ -8,5 +8,10 @@ export default defineConfig({
   build: {
     outDir: "../dist", // <-- This ensures your build output goes back to the project root directory
     emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        popup: './extension/popup.html',
+      },
+    }
   },
 });
