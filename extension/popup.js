@@ -1,9 +1,4 @@
-﻿// start create fake data
-const contentMain = (async () => {
-  const src = chrome.runtime.getURL('./assets/mockData.js');
-  const fakeData = await import(src);
-  return fakeData;
-})();
+﻿
 // end create fake data
 const project_number = "159733287448";
 const statusDiv = () => document.getElementById("status");
@@ -11,8 +6,17 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const DOMAIN_BE_DEV = "http://localhost:3000";
 const DOMAIN_BE_PROD =
   "https://backend-checker-159733287448.asia-southeast1.run.app";
-const ENVIRONMENT = "dev";
+const ENVIRONMENT = "PROD";
 const DOMAIN_BE = ENVIRONMENT === "PROD" ? DOMAIN_BE_PROD : DOMAIN_BE_DEV;
+// start create fake data
+const contentMain = (async () => {
+  if (DOMAIN_BE === DOMAIN_BE_DEV) {
+    const src = chrome.runtime.getURL('./assets/mockData.js');
+    const fakeData = await import(src);
+    return fakeData;
+  }
+})();
+
 var loginBtn = document.getElementById("loginBtn");
 var logoutBtn = document.getElementById("logoutBtn");
 var processAllDocs = document.getElementById("processAllDocs");
@@ -1015,7 +1019,6 @@ function setStyleForTeacherFeedBack(baseIndex, feedbackText, tabId) {
 
   return requests;
 }
-
 /**
  * Tách text theo format **bold** và tạo danh sách các request tương ứng.
  * Đảm bảo chỉ in đậm nội dung bên trong cặp dấu **, tắt italic và underline.
@@ -1024,76 +1027,75 @@ function createStyledTextRequests(text, baseIndex, tabId) {
   const requests = [];
   const boldRegex = /\*\*(.*?)\*\*/g;
   let lastIndex = 0;
-  let currentOffset = 0;
-
-  // Định nghĩa các fields cần can thiệp để reset định dạng
-  // Chúng ta không đưa 'foregroundColor' vào đây để nó tự kế thừa màu
+  let currentAbsoluteIndex = baseIndex;
+  
   const resetFields = "bold,italic,underline";
+  const stylesToApply = [];
+  let match;
 
   while ((match = boldRegex.exec(text)) !== null) {
     const plainTextBefore = text.substring(lastIndex, match.index);
     const boldText = match[1];
 
-    // 1. Chèn đoạn text thường phía trước (Reset Bold, Italic, Underline)
+    // 1. Nếu có text thường phía trước
     if (plainTextBefore) {
-      const start = baseIndex + currentOffset;
+      const start = currentAbsoluteIndex;
+      const end = start + plainTextBefore.length;
+      
       requests.push({
         insertText: { location: { index: start, tabId: tabId }, text: plainTextBefore }
       });
-      requests.push({
-        updateTextStyle: {
-          range: { startIndex: start, endIndex: start + plainTextBefore.length, tabId: tabId },
-          textStyle: {
-            bold: false,
-            italic: false,
-            underline: false
-          },
-          fields: resetFields
-        },
+      
+      stylesToApply.push({
+        range: { startIndex: start, endIndex: end, tabId: tabId },
+        textStyle: { bold: false, italic: false, underline: false }
       });
-      currentOffset += plainTextBefore.length;
+      
+      currentAbsoluteIndex = end; // Dịch chuyển index tuyệt đối theo chuỗi vừa thêm
     }
 
     // 2. Chèn đoạn text cần in đậm
-    const boldStart = baseIndex + currentOffset;
+    const boldStart = currentAbsoluteIndex;
+    const boldEnd = boldStart + boldText.length;
+    
     requests.push({
       insertText: { location: { index: boldStart, tabId: tabId }, text: boldText },
     });
 
-    // 3. Lệnh định dạng cho đoạn boldText (Bold: true, Italic/Underline: false)
-    requests.push({
-      updateTextStyle: {
-        range: { startIndex: boldStart, endIndex: boldStart + boldText.length, tabId: tabId },
-        textStyle: {
-          bold: true,
-          italic: false,
-          underline: false
-        },
-        fields: resetFields
-      },
+    stylesToApply.push({
+      range: { startIndex: boldStart, endIndex: boldEnd, tabId: tabId },
+      textStyle: { bold: true, italic: false, underline: false }
     });
 
-    currentOffset += boldText.length;
+    currentAbsoluteIndex = boldEnd;
     lastIndex = boldRegex.lastIndex;
   }
 
-  // 4. Chèn nốt phần text còn lại (Reset Bold, Italic, Underline)
+  // 4. Chèn nốt phần text còn lại
   const remainingText = text.substring(lastIndex);
   if (remainingText) {
-    const finalStart = baseIndex + currentOffset;
+    const finalStart = currentAbsoluteIndex;
+    const finalEnd = finalStart + remainingText.length;
+    
     requests.push({
       insertText: { location: { index: finalStart, tabId: tabId }, text: remainingText },
     });
+    
+    stylesToApply.push({
+      range: { startIndex: finalStart, endIndex: finalEnd, tabId: tabId },
+      textStyle: { bold: false, italic: false, underline: false }
+    });
+  }
+
+  // QUAN TRỌNG: Đẩy toàn bộ lệnh updateTextStyle xuống cuối mảng requests 
+  // Sau khi tất cả các text đã được insert xong xuôi.
+  for (const style of stylesToApply) {
     requests.push({
       updateTextStyle: {
-        range: { startIndex: finalStart, endIndex: finalStart + remainingText.length, tabId: tabId },
-        textStyle: {
-          bold: false,
-          italic: false,
-          underline: false
-        },
+        range: style.range,
+        textStyle: style.textStyle,
         fields: resetFields
-      },
+      }
     });
   }
 
