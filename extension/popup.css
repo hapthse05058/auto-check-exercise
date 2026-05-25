@@ -41,6 +41,52 @@ h3 {
   gap: 2rem;
   align-items: center;
 }
+.hidden {
+  display: none;
+}
+.missing-teacher-box {
+  border: 1px solid #ddd;
+  padding: 1rem;
+  border-radius: 8px;
+  background: #fff7e6;
+}
+.warning-text {
+  margin: 0 0 1rem 0;
+  color: #5f370e;
+}
+.action-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+}
+.form-field label {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.form-field input,
+.form-field textarea,
+.form-field select {
+  padding: 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  width: 100%;
+}
+.required-star {
+  color: #d00;
+  margin-left: 0.2rem;
+}
+.field-note {
+  font-size: 12px;
+  color: #666;
+}
+.mb-2 {
+  margin-bottom: 2rem;
+}
 .mb-1 {
   margin-bottom: 1rem;
 }

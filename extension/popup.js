@@ -1,13 +1,10 @@
 ﻿
+import { DOMAIN_BE_DEV, DOMAIN_BE } from './config.js';
+
 // end create fake data
 const project_number = "159733287448";
 const statusDiv = () => document.getElementById("status");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const DOMAIN_BE_DEV = "http://localhost:3000";
-const DOMAIN_BE_PROD =
-  "https://backend-checker-159733287448.asia-southeast1.run.app";
-const ENVIRONMENT = "PROD";
-const DOMAIN_BE = ENVIRONMENT === "PROD" ? DOMAIN_BE_PROD : DOMAIN_BE_DEV;
 // start create fake data
 const contentMain = (async () => {
   if (DOMAIN_BE === DOMAIN_BE_DEV) {
@@ -21,6 +18,7 @@ var loginBtn = document.getElementById("loginBtn");
 var logoutBtn = document.getElementById("logoutBtn");
 var processAllDocs = document.getElementById("processAllDocs");
 var container = document.getElementById("container");
+var missingTeacherScreen = document.getElementById("missingTeacherScreen");
 var classDropdown = document.getElementById("classDropdown");
 var lessonDropdown = document.getElementById("lessonDropdown");
 const PLEASE_LOGIN_MESSAGE = "Please login to use the extension...";
@@ -36,6 +34,7 @@ let selectedClass;
 function handleAfterLogout() {
   statusDiv().innerText = PLEASE_LOGIN_MESSAGE;
   container.style.display = "none";
+  missingTeacherScreen.style.display = "none";
   loginBtn.style.display = "block";
   logoutBtn.style.display = "none";
   sessionStorage.removeItem("teacherInfo");
@@ -73,6 +72,9 @@ async function loadTeacherInfo() {
       "x-api-key": EXTENSION_SECRET_KEY,
     },
   });
+  if (response.status === 404) {
+    return null;
+  }
   if (!response.ok) {
     throw new Error("Failed to fetch teacher info");
   }
@@ -83,12 +85,18 @@ async function loadTeacherInfo() {
 
 async function handleAfterLogin() {
   statusDiv().innerText = READY_TO_PROCESS_MESSAGE;
-  container.style.display = "block";
   loginBtn.style.display = "none";
   logoutBtn.style.display = "block";
+  missingTeacherScreen.style.display = "none";
+  container.style.display = "none";
 
   try {
-    await loadTeacherInfo();
+    const teacherInfo = await loadTeacherInfo();
+    if (!teacherInfo) {
+      showMissingTeacherScreen();
+      return;
+    }
+    container.style.display = "block";
     await fetchClasses();
   } catch (error) {
     console.error("Post-login error:", error);
@@ -139,7 +147,27 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     await updateCurrentLessonForClass(classId, lessonId);
   });
+
+  document.getElementById("missingTeacherCancel").onclick = () => {
+    handleAfterLogout();
+  };
+
+  document.getElementById("missingTeacherNext").onclick = () => {
+    window.location.href = chrome.runtime.getURL("signup.html");
+  };
 });
+
+function showMissingTeacherScreen() {
+  statusDiv().innerText = "You haven't had info in the system, please create once.";
+  container.style.display = "none";
+  missingTeacherScreen.style.display = "block";
+  loginBtn.style.display = "none";
+  logoutBtn.style.display = "block";
+}
+
+function hideMissingTeacherScreen() {
+  missingTeacherScreen.style.display = "none";
+}
 
 async function ensureValidToken() {
   const result = await new Promise((resolve) => {
@@ -237,6 +265,9 @@ async function fetchClasses() {
     });
     if (!response.ok) throw new Error("Failed to fetch classes");
     classList = await response.json();
+    if (classList.length === 0) {
+      alert("No classes found for your account. Please create a class in the system first.");
+    }
     populateClassDropdown(classList);
   } catch (error) {
     console.error("Error fetching classes:", error);

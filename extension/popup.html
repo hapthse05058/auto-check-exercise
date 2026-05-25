@@ -27,6 +27,17 @@
         ></textarea>
         <button class="mb-1 primary-btn" id="processAllDocs" disabled>Process All Documents</button>
       </div>
+      <div id="missingTeacherScreen" class="hidden">
+        <div class="missing-teacher-box">
+          <p class="warning-text">
+            You haven't had info in the system, please create once.
+          </p>
+          <div class="action-row">
+            <button class="logout-btn" id="missingTeacherCancel">Cancel</button>
+            <button class="primary-btn" id="missingTeacherNext">Next</button>
+          </div>
+        </div>
+      </div>
       <div id="result"></div>
     </div>
     <div class="mb-1" id="status"></div>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>Teacher Sign Up</title>
+  </head>
+  <body>
+    <div class="extension-container">
+      <div class="mb-2">
+        <h3 class="m-0">Teacher Sign Up</h3>
+      </div>
+      <div class="form-field">
+        <label for="name">Full name <span class="required-star">*</span></label>
+        <input id="name" type="text" placeholder="Enter your full name" />
+      </div>
+      <div class="form-field">
+        <label for="phone">Phone number <span class="required-star">*</span></label>
+        <input id="phone" type="tel" placeholder="Enter your phone number" />
+      </div>
+      <div class="form-field">
+        <label for="dob">Date of birth <span class="required-star">*</span></label>
+        <input id="dob" type="date" />
+      </div>
+      <div class="form-field">
+        <label for="address">Address</label>
+        <input id="address" type="text" placeholder="Optional address" />
+      </div>
+      <div class="form-field">
+        <label for="notes">Additional info</label>
+        <textarea id="notes" rows="3" placeholder="Optional notes"></textarea>
+      </div>
+      <div class="action-row">
+        <button class="logout-btn" id="goBackBtn">Go Back</button>
+        <button class="primary-btn" id="saveBtn">Save</button>
+      </div>
+      <div id="signupStatus" class="mb-1"></div>
+    </div>
+    <script type="module" src="signup.js"></script>
+  </body>
+</html>
