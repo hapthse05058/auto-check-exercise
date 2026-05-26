@@ -5,11 +5,20 @@
   </header>
   <body>
     <div class="extension-container">
-      <div class="mb-1">
+      <div class="mb-1 header-row">
         <h3 class="m-0">Auto review exercises tool - For Basic classes</h3>
-        <div id="btn-group" class="btn-group">
-          <button class="primary-btn float-r" id="loginBtn">Login</button>
-          <button class="logout-btn" id="logoutBtn">Logout</button>
+        <div class="header-right">
+          <div class="menu-wrapper">
+            <button id="menuButton" class="menu-btn" title="Menu">☰</button>
+            <div id="menuOptions" class="menu-options hidden">
+              <button class="menu-option" id="openAddClass">Add new class</button>
+              <button class="menu-option" id="openAddStudents">Add students into a class</button>
+            </div>
+          </div>
+          <div id="btn-group" class="btn-group">
+            <button class="primary-btn float-r" id="loginBtn">Login</button>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+          </div>
         </div>
       </div>
       <div id="container">
@@ -26,6 +35,59 @@
           rows="10"
         ></textarea>
         <button class="mb-1 primary-btn" id="processAllDocs" disabled>Process All Documents</button>
+      </div>
+      <div id="addClassScreen" class="hidden">
+        <div class="form-panel">
+          <h4>Create New Class</h4>
+          <div class="form-field">
+            <label for="newClassName">Class name <span class="required-star">*</span></label>
+            <input id="newClassName" type="text" placeholder="Enter class name" />
+            <div id="newClassNameError" class="field-note error-text"></div>
+          </div>
+          <div class="form-field">
+            <label for="newClassType">Class type</label>
+            <select id="newClassType">
+              <option value="basic">Basic</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="newClassLesson">Current lesson</label>
+            <select id="newClassLesson">
+              <option value="">Select lesson</option>
+            </select>
+          </div>
+          <div class="action-row">
+            <button class="logout-btn" id="classBackBtn">Back</button>
+            <button class="primary-btn" id="saveClassBtn">Save</button>
+          </div>
+          <div id="classStatus" class="mb-1"></div>
+        </div>
+      </div>
+      <div id="addStudentsScreen" class="hidden">
+        <div class="form-panel">
+          <h4>Add Students Into Class</h4>
+          <div class="form-field">
+            <label for="studentClassDropdown">Class name <span class="required-star">*</span></label>
+            <select id="studentClassDropdown">
+              <option value="">Select a class</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="studentRows">Student list</label>
+            <textarea
+              id="studentRows"
+              rows="6"
+              placeholder="Enter one student per line: gmail, name, ggDocLink"
+            ></textarea>
+            <div class="field-note">Example: student01@gmail.com, Trần Thị Hải, https://docs.google.com/document/d/.../edit</div>
+          </div>
+          <div class="action-row">
+            <button class="logout-btn" id="studentsBackBtn">Back</button>
+            <button class="primary-btn" id="saveStudentsBtn">Save</button>
+          </div>
+          <div id="studentsStatus" class="mb-1"></div>
+        </div>
       </div>
       <div id="missingTeacherScreen" class="hidden">
         <div class="missing-teacher-box">

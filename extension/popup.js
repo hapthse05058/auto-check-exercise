@@ -19,7 +19,13 @@ var logoutBtn = document.getElementById("logoutBtn");
 var processAllDocs = document.getElementById("processAllDocs");
 var container = document.getElementById("container");
 var missingTeacherScreen = document.getElementById("missingTeacherScreen");
+var addClassScreen = document.getElementById("addClassScreen");
+var addStudentsScreen = document.getElementById("addStudentsScreen");
+var menuButton = document.getElementById("menuButton");
+var menuOptions = document.getElementById("menuOptions");
 var classDropdown = document.getElementById("classDropdown");
+var studentClassDropdown = document.getElementById("studentClassDropdown");
+var newClassNameInput = document.getElementById("newClassName");
 var lessonDropdown = document.getElementById("lessonDropdown");
 const PLEASE_LOGIN_MESSAGE = "Please login to use the extension...";
 const READY_TO_PROCESS_MESSAGE = "Ready to process...";
@@ -35,6 +41,10 @@ function handleAfterLogout() {
   statusDiv().innerText = PLEASE_LOGIN_MESSAGE;
   container.style.display = "none";
   missingTeacherScreen.style.display = "none";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "none";
+  menuButton.style.display = "none";
+  menuOptions.classList.add("hidden");
   loginBtn.style.display = "block";
   logoutBtn.style.display = "none";
   sessionStorage.removeItem("teacherInfo");
@@ -88,7 +98,8 @@ async function handleAfterLogin() {
   loginBtn.style.display = "none";
   logoutBtn.style.display = "block";
   missingTeacherScreen.style.display = "none";
-  container.style.display = "none";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "none";
 
   try {
     const teacherInfo = await loadTeacherInfo();
@@ -96,8 +107,8 @@ async function handleAfterLogin() {
       showMissingTeacherScreen();
       return;
     }
-    container.style.display = "block";
     await fetchClasses();
+    showMainScreen();
   } catch (error) {
     console.error("Post-login error:", error);
     statusDiv().innerText = "Failed to load teacher data. Please login again.";
@@ -148,6 +159,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     await updateCurrentLessonForClass(classId, lessonId);
   });
 
+  menuButton.onclick = (event) => {
+    event.stopPropagation();
+    menuOptions.classList.toggle("hidden");
+  };
+
+  document.getElementById("openAddClass").onclick = () => {
+    showAddClassScreen();
+    menuOptions.classList.add("hidden");
+  };
+
+  document.getElementById("openAddStudents").onclick = () => {
+    showAddStudentsScreen();
+    menuOptions.classList.add("hidden");
+  };
+
   document.getElementById("missingTeacherCancel").onclick = () => {
     handleAfterLogout();
   };
@@ -155,18 +181,285 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("missingTeacherNext").onclick = () => {
     window.location.href = chrome.runtime.getURL("signup.html");
   };
+
+  document.getElementById("newClassName").addEventListener("input", () => {
+    setNewClassNameError("");
+  });
+  document.getElementById("newClassName").addEventListener("blur", async () => {
+    await verifyClassNameField();
+  });
+  document.getElementById("newClassType").addEventListener("change", loadLessonsForNewClass);
+
+  document.addEventListener("click", (event) => {
+    if (!menuOptions.contains(event.target) && event.target !== menuButton) {
+      menuOptions.classList.add("hidden");
+    }
+  });
+
+  document.getElementById("classBackBtn").onclick = () => {
+    showMainScreen();
+  };
+
+  document.getElementById("studentsBackBtn").onclick = () => {
+    showMainScreen();
+  };
+
+  document.getElementById("saveClassBtn").onclick = saveNewClass;
+  document.getElementById("saveStudentsBtn").onclick = saveStudents;
 });
 
 function showMissingTeacherScreen() {
   statusDiv().innerText = "You haven't had info in the system, please create once.";
   container.style.display = "none";
   missingTeacherScreen.style.display = "block";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "none";
+  menuButton.style.display = "none";
   loginBtn.style.display = "none";
   logoutBtn.style.display = "block";
 }
 
 function hideMissingTeacherScreen() {
   missingTeacherScreen.style.display = "none";
+}
+
+function setNewClassNameError(text) {
+  const errorElement = document.getElementById("newClassNameError");
+  if (errorElement) {
+    errorElement.innerText = text || "";
+  }
+}
+
+async function checkClassNameExists(name) {
+  const token = await ensureValidToken();
+  const response = await fetch(
+    `${DOMAIN_BE}/classes/check-name?name=${encodeURIComponent(name)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to verify class name");
+  }
+
+  const data = await response.json();
+  return data.exists === true;
+}
+
+async function verifyClassNameField() {
+  const name = document.getElementById("newClassName").value.trim();
+  if (!name) {
+    setNewClassNameError("");
+    return false;
+  }
+
+  const localDuplicate = classList.some(
+    (cls) => cls.name?.trim().toLowerCase() === name.toLowerCase(),
+  );
+  if (localDuplicate) {
+    setNewClassNameError(
+      "This class name is duplicated with another once in the system",
+    );
+    return false;
+  }
+
+  try {
+    const exists = await checkClassNameExists(name);
+    if (exists) {
+      setNewClassNameError(
+        "This class name is duplicated with another once in the system",
+      );
+      return false;
+    }
+    setNewClassNameError("");
+    return true;
+  } catch (error) {
+    console.error("Error checking class name:", error);
+    setNewClassNameError(
+      "Unable to verify class name. Please try again later.",
+    );
+    return false;
+  }
+}
+
+async function loadLessonsForNewClass() {
+  const classType = document.getElementById("newClassType").value;
+  const lessonSelect = document.getElementById("newClassLesson");
+  lessonSelect.innerHTML = '<option value="">Loading lessons...</option>';
+
+  try {
+    const token = await ensureValidToken();
+    const response = await fetch(`${DOMAIN_BE}/lessons?classType=${encodeURIComponent(classType)}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to load lessons");
+    }
+
+    const lessonOptions = await response.json();
+    if (!Array.isArray(lessonOptions) || lessonOptions.length === 0) {
+      lessonSelect.innerHTML = '<option value="">No lessons available</option>';
+      return;
+    }
+
+    lessonSelect.innerHTML = '<option value="">Select lesson</option>';
+    lessonOptions.forEach((lesson) => {
+      const option = document.createElement("option");
+      option.value = lesson.id;
+      option.textContent = lesson.name || lesson.id;
+      lessonSelect.appendChild(option);
+    });
+  } catch (error) {
+    console.error("Error loading lessons for new class:", error);
+    lessonSelect.innerHTML = '<option value="">Failed to load lessons</option>';
+  }
+}
+
+function showMainScreen() {
+  container.style.display = "block";
+  missingTeacherScreen.style.display = "none";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "none";
+  menuButton.style.display = "inline-flex";
+  loginBtn.style.display = "none";
+  logoutBtn.style.display = "block";
+  statusDiv().innerText = READY_TO_PROCESS_MESSAGE;
+}
+
+function showAddClassScreen() {
+  container.style.display = "none";
+  missingTeacherScreen.style.display = "none";
+  addClassScreen.style.display = "block";
+  addStudentsScreen.style.display = "none";
+  statusDiv().innerText = "Create a new class for your account.";
+  loadLessonsForNewClass();
+}
+
+function showAddStudentsScreen() {
+  container.style.display = "none";
+  missingTeacherScreen.style.display = "none";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "block";
+  statusDiv().innerText = "Add students into an existing class.";
+}
+
+function parseStudentRows(rowsText) {
+  const lines = rowsText
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return lines.map((line) => {
+    const parts = line.split(",").map((item) => item.trim());
+    return {
+      gmail: parts[0] || "",
+      name: parts[1] || "",
+      ggDocLink: parts[2] || "",
+    };
+  });
+}
+
+async function saveNewClass() {
+  const name = document.getElementById("newClassName").value.trim();
+  const classType = document.getElementById("newClassType").value;
+  const currentLesson = document.getElementById("newClassLesson").value.trim();
+  const status = document.getElementById("classStatus");
+
+  if (!name) {
+    setNewClassNameError("Class name is required.");
+    return;
+  }
+
+  const validClassName = await verifyClassNameField();
+  if (!validClassName) {
+    status.innerText = "Please fix the class name before saving.";
+    return;
+  }
+
+  status.innerText = "Saving class...";
+  try {
+    const token = await ensureValidToken();
+    const response = await fetch(`${DOMAIN_BE}/classes`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+      body: JSON.stringify({ name, classType, currentLesson, teacherId: getTeacherInfoFromSessionStorage()?.id }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      status.innerText = errorData?.error || "Failed to create class.";
+      return;
+    }
+
+    status.innerText = "Class created successfully.";
+    await fetchClasses();
+    showMainScreen();
+  } catch (error) {
+    console.error("Error creating class:", error);
+    status.innerText = "Unable to create class. Please try again.";
+  }
+}
+
+async function saveStudents() {
+  const classId = studentClassDropdown.value;
+  const studentRows = document.getElementById("studentRows").value;
+  const status = document.getElementById("studentsStatus");
+
+  if (!classId) {
+    status.innerText = "Please select a class.";
+    return;
+  }
+
+  const students = parseStudentRows(studentRows).filter(
+    (student) => student.gmail && student.name,
+  );
+
+  if (!students.length) {
+    status.innerText = "Please add at least one student with gmail and name.";
+    return;
+  }
+
+  status.innerText = "Saving students...";
+  try {
+    const token = await ensureValidToken();
+    const response = await fetch(`${DOMAIN_BE}/students`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+      body: JSON.stringify({ classId, students }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      status.innerText = errorData?.error || "Failed to save students.";
+      return;
+    }
+
+    status.innerText = "Students added successfully.";
+    document.getElementById("studentRows").value = "";
+    await fetchClasses();
+    showMainScreen();
+  } catch (error) {
+    console.error("Error saving students:", error);
+    status.innerText = "Unable to save students. Please try again.";
+  }
 }
 
 async function ensureValidToken() {
@@ -269,6 +562,7 @@ async function fetchClasses() {
       alert("No classes found for your account. Please create a class in the system first.");
     }
     populateClassDropdown(classList);
+    populateStudentClassDropdown(classList);
   } catch (error) {
     console.error("Error fetching classes:", error);
     statusDiv().innerText = "Failed to load classes.";
@@ -282,6 +576,17 @@ function populateClassDropdown(classes) {
     option.value = cls.id;
     option.textContent = cls.name;
     classDropdown.appendChild(option);
+  });
+}
+
+function populateStudentClassDropdown(classes) {
+  if (!studentClassDropdown) return;
+  studentClassDropdown.innerHTML = '<option value="">Select a class</option>';
+  classes.forEach(cls => {
+    const option = document.createElement("option");
+    option.value = cls.id;
+    option.textContent = cls.name;
+    studentClassDropdown.appendChild(option);
   });
 }
 
