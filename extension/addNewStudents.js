@@ -1,14 +1,17 @@
 var students = [];
 var editIndex = -1;
 var addStudent = document.getElementById("addStudent");
+var saveStudentsBtn = document.getElementById("saveStudentsBtn");
 var cancelAddNewStudentBtn = document.getElementById("cancelAddNewStudentBtn");
 var confirmAddNewStudentBtn = document.getElementById(
   "confirmAddNewStudentBtn",
 );
+
 document.addEventListener("DOMContentLoaded", async () => {
   addStudent.addEventListener("click", openModal);
   cancelAddNewStudentBtn.addEventListener("click", closeModal);
   confirmAddNewStudentBtn.addEventListener("click", confirmStudent);
+  saveStudentsBtn.addEventListener("click", saveStudents);
 });
 
 function initials(name) {
@@ -172,6 +175,54 @@ function editStudent(i) {
 function removeStudent(i) {
   students.splice(i, 1);
   render();
+}
+
+async function saveStudents() {
+  const classId = studentClassDropdown.value;
+  const studentRows = document.getElementById("studentRows").value;
+  const status = document.getElementById("studentsStatus");
+
+  if (!classId) {
+    status.innerText = "Please select a class.";
+    return;
+  }
+
+  const students = parseStudentRows(studentRows).filter(
+    (student) => student.gmail && student.name,
+  );
+
+  if (!students.length) {
+    status.innerText = "Please add at least one student with gmail and name.";
+    return;
+  }
+
+  status.innerText = "Saving students...";
+  try {
+    const token = await ensureValidToken();
+    const response = await fetch(`${DOMAIN_BE}/students`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+      body: JSON.stringify({ classId, students }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      status.innerText = errorData?.error || "Failed to save students.";
+      return;
+    }
+
+    status.innerText = "Students added successfully.";
+    document.getElementById("studentRows").value = "";
+    await fetchClasses();
+    showMainScreen();
+  } catch (error) {
+    console.error("Error saving students:", error);
+    status.innerText = "Unable to save students. Please try again.";
+  }
 }
 
 render();

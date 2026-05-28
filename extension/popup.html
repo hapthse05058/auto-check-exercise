@@ -138,6 +138,15 @@
                 </div>
               </div>
               <div class="field-group">
+                <label>Class name</label>
+                <select id="studentClassDropdown" class="mb-1">
+                  <option value="">Select Class</option>
+                </select>
+                <div class="err" id="errGmail">
+                  Please enter a valid Gmail address.
+                </div>
+              </div>
+              <div class="field-group">
                 <label>Google Doc link</label>
                 <input
                   type="url"
@@ -158,6 +167,7 @@
           </div>
           <div class="action-row">
             <button class="logout-btn" id="backToHomePageBtn">Back To Homepage</button>
+            <button class="btn-add" id="saveStudentsBtn">Save Student List</button>
           </div>
         </div>
       </div>
