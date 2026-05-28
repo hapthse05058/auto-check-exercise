@@ -1,0 +1,503 @@
+<style>
+  .wrap {
+    padding: 1.5rem 0;
+    font-family: var(--font-sans);
+    max-width: 660px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+  .topbar-left h2 {
+    font-size: 18px;
+    font-weight: 500;
+    margin: 0 0 2px;
+    color: var(--color-text-primary);
+  }
+  .topbar-left p {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+  .btn-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #1d9e75;
+    border: none;
+    border-radius: var(--border-radius-md);
+    padding: 9px 16px;
+    font-size: 14px;
+    color: #fff;
+    cursor: pointer;
+    font-weight: 500;
+    font-family: var(--font-sans);
+    white-space: nowrap;
+  }
+  .btn-add:hover {
+    background: #0f6e56;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    border: 0.5px dashed var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    color: var(--color-text-tertiary);
+  }
+  .empty-state i {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 10px;
+  }
+  .empty-state p {
+    font-size: 14px;
+    margin: 0;
+  }
+  .student-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e1f5ee;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    font-size: 14px;
+    color: #0f6e56;
+    flex-shrink: 0;
+  }
+  .student-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .student-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    margin: 0 0 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .student-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    min-width: 0;
+  }
+  .meta-item i {
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .meta-item span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+  }
+  .meta-item a {
+    color: #185fa5;
+    text-decoration: none;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+    display: inline-block;
+    vertical-align: bottom;
+  }
+  .meta-item a:hover {
+    text-decoration: underline;
+  }
+  .card-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .btn-icon {
+    background: none;
+    border: 0.5px solid transparent;
+    border-radius: var(--border-radius-md);
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--color-text-tertiary);
+    font-size: 15px;
+  }
+  .btn-icon:hover {
+    background: var(--color-background-secondary);
+    border-color: var(--color-border-tertiary);
+    color: var(--color-text-primary);
+  }
+  .btn-icon.danger:hover {
+    background: #fcebeb;
+    color: #a32d2d;
+    border-color: #f7c1c1;
+  }
+  .modal-bg {
+    display: none;
+    min-height: 320px;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: var(--border-radius-lg);
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    margin-top: 1rem;
+  }
+  .modal-bg.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--color-background-primary);
+    border-radius: var(--border-radius-lg);
+    border: 0.5px solid var(--color-border-secondary);
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 420px;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .modal-header h3 {
+    font-size: 16px;
+    font-weight: 500;
+    margin: 0;
+    color: var(--color-text-primary);
+  }
+  .field-group {
+    margin-bottom: 1rem;
+  }
+  .field-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 5px;
+  }
+  .field-group input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .modal-footer {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+  }
+  .btn-cancel {
+    background: none;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    padding: 8px 16px;
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    font-family: var(--font-sans);
+  }
+  .btn-cancel:hover {
+    background: var(--color-background-secondary);
+  }
+  .btn-confirm {
+    background: #1d9e75;
+    border: none;
+    border-radius: var(--border-radius-md);
+    padding: 8px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    font-family: var(--font-sans);
+  }
+  .btn-confirm:hover {
+    background: #0f6e56;
+  }
+  .btn-confirm:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .err {
+    font-size: 12px;
+    color: #a32d2d;
+    margin-top: 4px;
+    display: none;
+  }
+  .count-badge {
+    display: inline-block;
+    background: #e1f5ee;
+    color: #0f6e56;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 9px;
+    border-radius: 20px;
+    margin-left: 8px;
+  }
+</style>
+
+<h2 class="sr-only">
+  Student list manager — add, view, and remove students with name, Gmail, and
+  Google Doc link
+</h2>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h2>
+        Student list <span class="count-badge" id="countBadge">0 students</span>
+      </h2>
+      <p>Manage students and their linked documents.</p>
+    </div>
+    <button class="btn-add" onclick="openModal()">
+      <i class="ti ti-plus" aria-hidden="true"></i> Add student
+    </button>
+  </div>
+
+  <div id="listArea">
+    <div class="empty-state" id="emptyState">
+      <i class="ti ti-users" aria-hidden="true"></i>
+      <p>No students yet. Click <strong>Add student</strong> to get started.</p>
+    </div>
+    <div id="studentList"></div>
+  </div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add new student</h3>
+        <button class="btn-icon" onclick="closeModal()" aria-label="Close">
+          <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="field-group">
+        <label>Full name</label>
+        <input
+          type="text"
+          id="inputName"
+          placeholder="e.g. Trần Thị Hải"
+          oninput="validate()"
+        />
+        <div class="err" id="errName">
+          Please enter the student's full name.
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Gmail address</label>
+        <input
+          type="email"
+          id="inputGmail"
+          placeholder="student@gmail.com"
+          oninput="validate()"
+        />
+        <div class="err" id="errGmail">Please enter a valid Gmail address.</div>
+      </div>
+      <div class="field-group">
+        <label>Google Doc link</label>
+        <input
+          type="url"
+          id="inputDoc"
+          placeholder="https://docs.google.com/…"
+          oninput="validate()"
+        />
+        <div class="err" id="errDoc">Please enter a valid URL.</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button
+          class="btn-confirm"
+          id="confirmBtn"
+          onclick="confirmStudent()"
+          disabled
+        >
+          Save student
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var students = [];
+  var editIndex = -1;
+
+  function initials(name) {
+    var parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function shortUrl(url) {
+    try {
+      return new URL(url).hostname.replace("www.", "") + "/…";
+    } catch (e) {
+      return url;
+    }
+  }
+
+  function render() {
+    var list = document.getElementById("studentList");
+    var empty = document.getElementById("emptyState");
+    var badge = document.getElementById("countBadge");
+    badge.textContent =
+      students.length + (students.length === 1 ? " student" : " students");
+    if (students.length === 0) {
+      empty.style.display = "";
+      list.innerHTML = "";
+      return;
+    }
+    empty.style.display = "none";
+    list.innerHTML = students
+      .map(function (s, i) {
+        return (
+          '<div class="student-card">' +
+          '<div class="avatar">' +
+          initials(s.name) +
+          "</div>" +
+          '<div class="student-info">' +
+          '<p class="student-name">' +
+          esc(s.name) +
+          "</p>" +
+          '<div class="student-meta">' +
+          '<div class="meta-item"><i class="ti ti-mail" aria-hidden="true"></i><span>' +
+          esc(s.gmail) +
+          "</span></div>" +
+          '<div class="meta-item"><i class="ti ti-file-text" aria-hidden="true"></i><a href="' +
+          esc(s.doc) +
+          '" target="_blank">' +
+          esc(shortUrl(s.doc)) +
+          "</a></div>" +
+          "</div>" +
+          "</div>" +
+          '<div class="card-actions">' +
+          '<button class="btn-icon" onclick="editStudent(' +
+          i +
+          ')" aria-label="Edit student"><i class="ti ti-edit" aria-hidden="true"></i></button>' +
+          '<button class="btn-icon danger" onclick="removeStudent(' +
+          i +
+          ')" aria-label="Remove student"><i class="ti ti-trash" aria-hidden="true"></i></button>' +
+          "</div>" +
+          "</div>"
+        );
+      })
+      .join("");
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function openModal(idx) {
+    editIndex = idx !== undefined ? idx : -1;
+    var title = document.getElementById("modalTitle");
+    var btn = document.getElementById("confirmBtn");
+    if (editIndex >= 0) {
+      var s = students[editIndex];
+      document.getElementById("inputName").value = s.name;
+      document.getElementById("inputGmail").value = s.gmail;
+      document.getElementById("inputDoc").value = s.doc;
+      title.textContent = "Edit student";
+      btn.textContent = "Save changes";
+    } else {
+      document.getElementById("inputName").value = "";
+      document.getElementById("inputGmail").value = "";
+      document.getElementById("inputDoc").value = "";
+      title.textContent = "Add new student";
+      btn.textContent = "Save student";
+    }
+    ["errName", "errGmail", "errDoc"].forEach(function (id) {
+      document.getElementById(id).style.display = "none";
+    });
+    btn.disabled = editIndex >= 0 ? false : true;
+    document.getElementById("modalBg").classList.add("open");
+    setTimeout(function () {
+      document.getElementById("inputName").focus();
+    }, 50);
+  }
+
+  function closeModal() {
+    document.getElementById("modalBg").classList.remove("open");
+  }
+
+  function validate() {
+    var name = document.getElementById("inputName").value.trim();
+    var gmail = document.getElementById("inputGmail").value.trim();
+    var doc = document.getElementById("inputDoc").value.trim();
+    var ok = name.length > 0 && gmail.includes("@") && doc.startsWith("http");
+    document.getElementById("confirmBtn").disabled = !ok;
+  }
+
+  function confirmStudent() {
+    var name = document.getElementById("inputName").value.trim();
+    var gmail = document.getElementById("inputGmail").value.trim();
+    var doc = document.getElementById("inputDoc").value.trim();
+    var valid = true;
+    if (!name) {
+      document.getElementById("errName").style.display = "block";
+      valid = false;
+    } else {
+      document.getElementById("errName").style.display = "none";
+    }
+    if (!gmail.includes("@")) {
+      document.getElementById("errGmail").style.display = "block";
+      valid = false;
+    } else {
+      document.getElementById("errGmail").style.display = "none";
+    }
+    if (!doc.startsWith("http")) {
+      document.getElementById("errDoc").style.display = "block";
+      valid = false;
+    } else {
+      document.getElementById("errDoc").style.display = "none";
+    }
+    if (!valid) return;
+    var student = { name: name, gmail: gmail, doc: doc };
+    if (editIndex >= 0) {
+      students[editIndex] = student;
+    } else {
+      students.push(student);
+    }
+    closeModal();
+    render();
+  }
+
+  function editStudent(i) {
+    openModal(i);
+  }
+
+  function removeStudent(i) {
+    students.splice(i, 1);
+    render();
+  }
+
+  render();
+</script>

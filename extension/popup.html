@@ -1,7 +1,12 @@
 <html>
   <header>
     <meta charset="UTF-8" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
+    />
     <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="/styles/addNewStudent.css" />
   </header>
   <body>
     <div class="extension-container">
@@ -11,8 +16,12 @@
           <div class="menu-wrapper">
             <button id="menuButton" class="menu-btn" title="Menu">☰</button>
             <div id="menuOptions" class="menu-options hidden">
-              <button class="menu-option" id="openAddClass">Add new class</button>
-              <button class="menu-option" id="openAddStudents">Add students into a class</button>
+              <button class="menu-option" id="openAddClass">
+                Add new class
+              </button>
+              <button class="menu-option" id="openAddStudents">
+                Add students into a class
+              </button>
             </div>
           </div>
           <div id="btn-group" class="btn-group">
@@ -34,14 +43,22 @@
           placeholder="Paste Google Doc links here (one per line)..."
           rows="10"
         ></textarea>
-        <button class="mb-1 primary-btn" id="processAllDocs" disabled>Process All Documents</button>
+        <button class="mb-1 primary-btn" id="processAllDocs" disabled>
+          Process All Documents
+        </button>
       </div>
       <div id="addClassScreen" class="hidden">
         <div class="form-panel">
           <h4>Create New Class</h4>
           <div class="form-field">
-            <label for="newClassName">Class name <span class="required-star">*</span></label>
-            <input id="newClassName" type="text" placeholder="Enter class name" />
+            <label for="newClassName"
+              >Class name <span class="required-star">*</span></label
+            >
+            <input
+              id="newClassName"
+              type="text"
+              placeholder="Enter class name"
+            />
             <div id="newClassNameError" class="field-note error-text"></div>
           </div>
           <div class="form-field">
@@ -65,28 +82,85 @@
         </div>
       </div>
       <div id="addStudentsScreen" class="hidden">
-        <div class="form-panel">
-          <h4>Add Students Into Class</h4>
-          <div class="form-field">
-            <label for="studentClassDropdown">Class name <span class="required-star">*</span></label>
-            <select id="studentClassDropdown">
-              <option value="">Select a class</option>
-            </select>
+        <h2 class="sr-only">
+          Student list manager — add, view, and remove students with name,
+          Gmail, and Google Doc link
+        </h2>
+
+        <div class="wrap">
+          <div class="topbar">
+            <div class="topbar-left">
+              <h2>
+                Student list
+                <span class="count-badge" id="countBadge">0 students</span>
+              </h2>
+              <p>Manage students and their linked documents.</p>
+            </div>
+            <button class="btn-add" id="addStudent">
+              <i class="ti ti-plus" aria-hidden="true"></i> Add student
+            </button>
           </div>
-          <div class="form-field">
-            <label for="studentRows">Student list</label>
-            <textarea
-              id="studentRows"
-              rows="6"
-              placeholder="Enter one student per line: gmail, name, ggDocLink"
-            ></textarea>
-            <div class="field-note">Example: student01@gmail.com, Trần Thị Hải, https://docs.google.com/document/d/.../edit</div>
+
+          <div id="listArea">
+            <div class="empty-state" id="emptyState">
+              <i class="ti ti-users" aria-hidden="true"></i>
+              <p>
+                No students yet. Click <strong>Add student</strong> to get
+                started.
+              </p>
+            </div>
+            <div id="studentList"></div>
+          </div>
+
+          <div class="modal-bg" id="modalBg">
+            <div class="modal">
+              <div class="modal-header">
+                <h3 id="modalTitle">Add new student</h3>
+              </div>
+              <div class="field-group">
+                <label>Full name</label>
+                <input
+                  type="text"
+                  id="inputName"
+                  placeholder="e.g. Trần Thị Hải"
+                />
+                <div class="err" id="errName">
+                  Please enter the student's full name.
+                </div>
+              </div>
+              <div class="field-group">
+                <label>Gmail address</label>
+                <input
+                  type="email"
+                  id="inputGmail"
+                  placeholder="student@gmail.com"
+                />
+                <div class="err" id="errGmail">
+                  Please enter a valid Gmail address.
+                </div>
+              </div>
+              <div class="field-group">
+                <label>Google Doc link</label>
+                <input
+                  type="url"
+                  id="inputDoc"
+                  placeholder="https://docs.google.com/…"
+                />
+                <div class="err" id="errDoc">Please enter a valid URL.</div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn-cancel" id="cancelAddNewStudentBtn">
+                  Cancel
+                </button>
+                <button class="btn-confirm" id="confirmAddNewStudentBtn">
+                  Save student
+                </button>
+              </div>
+            </div>
           </div>
           <div class="action-row">
-            <button class="logout-btn" id="studentsBackBtn">Back</button>
-            <button class="primary-btn" id="saveStudentsBtn">Save</button>
+            <button class="logout-btn" id="backToHomePageBtn">Back To Homepage</button>
           </div>
-          <div id="studentsStatus" class="mb-1"></div>
         </div>
       </div>
       <div id="missingTeacherScreen" class="hidden">
@@ -103,6 +177,7 @@
       <div id="result"></div>
     </div>
     <div class="mb-1" id="status"></div>
+    <script type="module" src="addNewStudents.js"></script>
     <script type="module" src="popup.js"></script>
   </body>
 </html>
