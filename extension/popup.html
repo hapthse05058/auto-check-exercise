@@ -98,7 +98,15 @@
               <i class="ti ti-plus" aria-hidden="true"></i> Add student
             </button>
           </div>
-
+          <div class="field-group">
+            <label>Class name</label>
+            <select id="studentClassDropdown" class="mb-1">
+              <option value="">Select Class</option>
+            </select>
+            <div class="errClass" id="errClass">
+              Please select a class.
+            </div>
+          </div>
           <div id="listArea">
             <div class="empty-state" id="emptyState">
               <i class="ti ti-users" aria-hidden="true"></i>
@@ -120,6 +128,7 @@
                 <input
                   type="text"
                   id="inputName"
+                  value="Hana Pham"
                   placeholder="e.g. Trần Thị Hải"
                 />
                 <div class="err" id="errName">
@@ -131,6 +140,7 @@
                 <input
                   type="email"
                   id="inputGmail"
+                  value="hana@gmail.com"
                   placeholder="student@gmail.com"
                 />
                 <div class="err" id="errGmail">
@@ -138,17 +148,9 @@
                 </div>
               </div>
               <div class="field-group">
-                <label>Class name</label>
-                <select id="studentClassDropdown" class="mb-1">
-                  <option value="">Select Class</option>
-                </select>
-                <div class="err" id="errGmail">
-                  Please enter a valid Gmail address.
-                </div>
-              </div>
-              <div class="field-group">
                 <label>Google Doc link</label>
                 <input
+                  value="https://docs.google.com/document/d/1qcO8zJLzD9E3MGN-lYjwegx3L8TZpX2wBClnXUjG8mI/edit?pli=1&tab=t.s4p7o0dwc0bs"
                   type="url"
                   id="inputDoc"
                   placeholder="https://docs.google.com/…"

@@ -7,6 +7,8 @@ var confirmAddNewStudentBtn = document.getElementById(
   "confirmAddNewStudentBtn",
 );
 
+import { DOMAIN_BE, EXTENSION_SECRET_KEY } from "./config.js";
+import { ensureValidToken } from "./popup.js";
 document.addEventListener("DOMContentLoaded", async () => {
   addStudent.addEventListener("click", openModal);
   cancelAddNewStudentBtn.addEventListener("click", closeModal);
@@ -177,26 +179,47 @@ function removeStudent(i) {
   render();
 }
 
+function parseStudentRows(rowsText) {
+  const lines = rowsText
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return lines.map((line) => {
+    const parts = line.split(",").map((item) => item.trim());
+    return {
+      gmail: parts[0] || "",
+      name: parts[1] || "",
+      ggDocLink: parts[2] || "",
+    };
+  });
+}
+
 async function saveStudents() {
-  const classId = studentClassDropdown.value;
-  const studentRows = document.getElementById("studentRows").value;
-  const status = document.getElementById("studentsStatus");
+  const classId = document.getElementById("studentClassDropdown").value;
+  const status = document.getElementById("status");
 
   if (!classId) {
-    status.innerText = "Please select a class.";
+    if (status) status.innerText = "Please select a class.";
+    else alert("Please select a class.");
     return;
   }
 
-  const students = parseStudentRows(studentRows).filter(
+  const studentsToSave = students.map(s => ({
+    gmail: s.gmail,
+    name: s.name,
+    ggDocLink: s.doc
+  })).filter(
     (student) => student.gmail && student.name,
   );
 
-  if (!students.length) {
-    status.innerText = "Please add at least one student with gmail and name.";
+  if (!studentsToSave.length) {
+    if (status) status.innerText = "Please add at least one student with gmail and name.";
+    else alert("Please add at least one student with gmail and name.");
     return;
   }
 
-  status.innerText = "Saving students...";
+  if (status) status.innerText = "Saving students...";
   try {
     const token = await ensureValidToken();
     const response = await fetch(`${DOMAIN_BE}/students`, {
@@ -206,22 +229,27 @@ async function saveStudents() {
         Authorization: `Bearer ${token}`,
         "x-api-key": EXTENSION_SECRET_KEY,
       },
-      body: JSON.stringify({ classId, students }),
+      body: JSON.stringify({ classId, students: studentsToSave }),
     });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => null);
-      status.innerText = errorData?.error || "Failed to save students.";
+      if (status) status.innerText = errorData?.error || "Failed to save students.";
+      else alert(errorData?.error || "Failed to save students.");
       return;
     }
 
-    status.innerText = "Students added successfully.";
-    document.getElementById("studentRows").value = "";
-    await fetchClasses();
-    showMainScreen();
+    if (status) status.innerText = "Students added successfully.";
+    else alert("Students added successfully.");
+    
+    students = [];
+    render();
+    await window.fetchClasses();
+    window.showMainScreen();
   } catch (error) {
     console.error("Error saving students:", error);
-    status.innerText = "Unable to save students. Please try again.";
+    if (status) status.innerText = "Unable to save students. Please try again.";
+    else alert("Unable to save students. Please try again.");
   }
 }
 

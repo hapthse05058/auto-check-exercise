@@ -1,4 +1,4 @@
-﻿import { DOMAIN_BE_DEV, DOMAIN_BE } from "./config.js";
+﻿import { DOMAIN_BE_DEV, DOMAIN_BE, EXTENSION_SECRET_KEY } from "./config.js";
 
 // end create fake data
 const project_number = "159733287448";
@@ -29,7 +29,6 @@ var newClassNameInput = document.getElementById("newClassName");
 var lessonDropdown = document.getElementById("lessonDropdown");
 const PLEASE_LOGIN_MESSAGE = "Please login to use the extension...";
 const READY_TO_PROCESS_MESSAGE = "Ready to process...";
-const EXTENSION_SECRET_KEY = "SuperSecretKey_hongHa_321";
 const EMPTY_ANSWER = ["→ \n", "", "→", "→ \n\n→ \n", undefined, null];
 const IS_CORRECT_ANSWER = "✅ Đúng";
 var lessons = [];
@@ -404,22 +403,6 @@ function showAddStudentsScreen() {
   statusDiv().innerText = "Add students into an existing class.";
 }
 
-function parseStudentRows(rowsText) {
-  const lines = rowsText
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  return lines.map((line) => {
-    const parts = line.split(",").map((item) => item.trim());
-    return {
-      gmail: parts[0] || "",
-      name: parts[1] || "",
-      ggDocLink: parts[2] || "",
-    };
-  });
-}
-
 async function saveNewClass() {
   const name = document.getElementById("newClassName").value.trim();
   const classType = document.getElementById("newClassType").value;
@@ -471,7 +454,7 @@ async function saveNewClass() {
 }
 
 
-async function ensureValidToken() {
+export async function ensureValidToken() {
   const result = await new Promise((resolve) => {
     chrome.storage.local.get(["access_token", "expiry_date"], resolve);
   });
@@ -506,6 +489,14 @@ async function refreshSilentToken() {
       resolve,
     );
   });
+  
+  // Make these functions globally available for addNewStudents.js
+  window.ensureValidToken = ensureValidToken;
+  window.fetchClasses = fetchClasses;
+  window.showMainScreen = showMainScreen;
+  window.DOMAIN_BE = DOMAIN_BE;
+  window.EXTENSION_SECRET_KEY = EXTENSION_SECRET_KEY;
+
   if (
     !result.refresh_token ||
     result.refresh_token_expires_date - Date.now() <= 0
@@ -848,7 +839,7 @@ async function autoCheckExercises(studentsExerciseList) {
   const sound = new Audio(soundUrl);
   await sound.play().catch((err) => console.error("Error playing sound:", err));
   // alert(`Đã chấm bài xong, bạn hãy review lại kết quả nhé!`);
-  statusDiv().innerText = `Processing complete!\nGrading student's exercises completed! You can review the result!!`;
+  statusDiv().innerText += `\n Processing complete!\nGrading student's exercises completed! You can review the result!!`;
 }
 
 document.getElementById("loginBtn").onclick = () => {
