@@ -221,10 +221,6 @@ function showMissingTeacherScreen() {
   logoutBtn.style.display = "block";
 }
 
-function hideMissingTeacherScreen() {
-  missingTeacherScreen.style.display = "none";
-}
-
 function setNewClassNameError(text) {
   const errorElement = document.getElementById("newClassNameError");
   if (errorElement) {
@@ -733,8 +729,8 @@ function checkEnableProcessButton() {
 
 //Get content by doc id and tab id
 async function processDocs() {
-  const links = await fetchStudents(classDropdown.value);
-  // const links = parseDocLinks(document.getElementById("docLinks").value);
+  // const links = await fetchStudents(classDropdown.value);
+  const links = parseDocLinks(document.getElementById("docLinks").value);
   if (!links.length) {
     alert("No student documents found for this class.");
     return;
@@ -808,18 +804,18 @@ async function autoCheckExercises(studentsExerciseList) {
           statusDiv().innerText += `\n This exercise has been checked: ${student.docId}. Skip checking it again...`;
         } else {
           try {
-            const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${currentToken}`,
-                "Content-Type": "application/json",
-                "x-api-key": EXTENSION_SECRET_KEY,
-              },
-              body: JSON.stringify({ items: quesAndAnsArr }),
-            });
+            // const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
+            //   method: "POST",
+            //   headers: {
+            //     Authorization: `Bearer ${currentToken}`,
+            //     "Content-Type": "application/json",
+            //     "x-api-key": EXTENSION_SECRET_KEY,
+            //   },
+            //   body: JSON.stringify({ items: quesAndAnsArr }),
+            // });
 
-            const result = await gradeResponse.json(); //todo
-            // const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
+            // const result = await gradeResponse.json(); //todo
+            const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
             if (result.assistantText) {
               await writeToGGDocFile(
                 result.assistantText,
@@ -892,18 +888,7 @@ document.getElementById("loginBtn").onclick = () => {
   );
 };
 
-function getStoredTokens() {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(["access_token"], (result) => {
-      resolve({ accessToken: result.accessToken || "" });
-    });
-  });
-}
 
-// function setStoredToken(accessToken) {
-//   return new Promise((resolve) => {
-//     chrome.storage.local.set({ accessToken }, () => resolve());
-//   });
 // }
 
 /**

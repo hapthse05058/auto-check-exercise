@@ -178,22 +178,6 @@ function removeStudent(i) {
   render();
 }
 
-function parseStudentRows(rowsText) {
-  const lines = rowsText
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  return lines.map((line) => {
-    const parts = line.split(",").map((item) => item.trim());
-    return {
-      gmail: parts[0] || "",
-      name: parts[1] || "",
-      ggDocLink: parts[2] || "",
-    };
-  });
-}
-
 async function saveStudents() {
   const classId = document.getElementById("studentClassDropdown").value;
   const status = document.getElementById("status");
