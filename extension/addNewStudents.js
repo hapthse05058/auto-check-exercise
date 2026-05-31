@@ -6,9 +6,9 @@ var cancelAddNewStudentBtn = document.getElementById("cancelAddNewStudentBtn");
 var confirmAddNewStudentBtn = document.getElementById(
   "confirmAddNewStudentBtn",
 );
-
+var studentListToAdd = document.getElementById("studentList");
 import { DOMAIN_BE, EXTENSION_SECRET_KEY } from "./config.js";
-import { ensureValidToken } from "./popup.js";
+import { ensureValidToken, showMainScreen } from "./popup.js";
 document.addEventListener("DOMContentLoaded", async () => {
   addStudent.addEventListener("click", openModal);
   cancelAddNewStudentBtn.addEventListener("click", closeModal);
@@ -31,18 +31,17 @@ function shortUrl(url) {
 }
 
 function render() {
-  var list = document.getElementById("studentList");
   var empty = document.getElementById("emptyState");
   var badge = document.getElementById("countBadge");
   badge.textContent =
     students.length + (students.length === 1 ? " student" : " students");
   if (students.length === 0) {
     empty.style.display = "";
-    list.innerHTML = "";
+    studentListToAdd.innerHTML = "";
     return;
   }
   empty.style.display = "none";
-  list.innerHTML = students
+  studentListToAdd.innerHTML = students
     .map(function (s, i) {
       return (
         '<div class="student-card">' +
@@ -239,13 +238,12 @@ async function saveStudents() {
       return;
     }
 
-    if (status) status.innerText = "Students added successfully.";
-    else alert("Students added successfully.");
-    
-    students = [];
-    render();
-    await window.fetchClasses();
-    window.showMainScreen();
+    const confirmed = window.confirm(`Students added successfully. Do you want to return to Homepage?`);
+    if (confirmed) {
+      students = [];
+      render();
+      showMainScreen();
+    }
   } catch (error) {
     console.error("Error saving students:", error);
     if (status) status.innerText = "Unable to save students. Please try again.";

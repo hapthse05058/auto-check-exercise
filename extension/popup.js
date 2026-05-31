@@ -374,7 +374,7 @@ async function loadLessonsForNewClass() {
   }
 }
 
-function showMainScreen() {
+export function showMainScreen() {
   container.style.display = "block";
   missingTeacherScreen.style.display = "none";
   addClassScreen.style.display = "none";
@@ -742,6 +742,7 @@ async function processDocs() {
 
   let accessToken;
 
+  let tableIndex = [];
   let studentsExerciseList = [];
   for (const student of links) {
     statusDiv().innerText = `Processing Doc: ${student.docId}...`;
@@ -753,8 +754,8 @@ async function processDocs() {
       if (!doc) continue;
       student.exercise = doc;
       student.tabId = doc.tabProperties.tabId;
-
-      let quesAndAnsArr = getQesAndAnsFromPartIVOfTheTargetTab(doc);
+      if (!tableIndex.length) tableIndex = getTableIndexOfExercise(doc.tabProperties.title);
+      let quesAndAnsArr = getQesAndAnsFromPartIVOfTheTargetTab(doc, tableIndex);
       if (quesAndAnsArr && quesAndAnsArr.length > 0) {
         studentsExerciseList.push({
           quesAndAnsArr: quesAndAnsArr,
@@ -1189,8 +1190,7 @@ function isSpecialLesson(tabTitle) {
   );
 }
 
-function getQesAndAnsFromPartIVOfTheTargetTab(targetTab) {
-  const tableIndex = getTableIndexOfExercise(targetTab.tabProperties.title);
+function getQesAndAnsFromPartIVOfTheTargetTab(targetTab, tableIndex) {
   if (!tableIndex) return;
   let exercisePart4 = [];
   tableIndex.forEach((index) => {
