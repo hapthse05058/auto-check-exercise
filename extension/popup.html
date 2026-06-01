@@ -1,26 +1,29 @@
-<html>
-  <header>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Exercise Checker</title>
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
     />
     <link rel="stylesheet" href="popup.css" />
     <link rel="stylesheet" href="/styles/addNewStudent.css" />
-  </header>
+  </head>
   <body>
     <div class="extension-container">
-      <div class="mb-1 header-row">
-        <h3 class="m-0">Auto review exercises tool - For Basic classes</h3>
+      <div class="header-row">
+        <h3 class="m-0">Auto review exercises tool — for Basic classes</h3>
         <div class="header-right">
           <div class="menu-wrapper">
             <button id="menuButton" class="menu-btn" title="Menu">☰</button>
             <div id="menuOptions" class="menu-options hidden">
               <button class="menu-option" id="openAddClass">
-                Add new class
+                <i class="ti ti-plus" aria-hidden="true"></i> Add new class
               </button>
               <button class="menu-option" id="openAddStudents">
-                Add students into a class
+                <i class="ti ti-users" aria-hidden="true"></i> Add students into a class
               </button>
             </div>
           </div>
@@ -30,23 +33,29 @@
           </div>
         </div>
       </div>
+
       <div id="container">
-        <select id="classDropdown" class="mb-1">
-          <option value="">Select Class</option>
-        </select>
-        <select id="lessonDropdown" class="mb-1" disabled>
-          <option value="">Select Lesson</option>
-        </select>
-        <textarea
-          id="docLinks"
-          class="mb-1"
-          placeholder="Paste Google Doc links here (one per line)..."
-          rows="10"
-        ></textarea>
-        <button class="mb-1 primary-btn" id="processAllDocs" disabled>
-          Process All Documents
+        <div class="form-field">
+          <label for="classDropdown">Class</label>
+          <select id="classDropdown">
+            <option value="">Select Class</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="lessonDropdown">Lesson</label>
+          <select id="lessonDropdown" disabled>
+            <option value="">Select Lesson</option>
+          </select>
+        </div>
+        <p class="field-note mb-1">
+          Documents are pulled automatically from the students in the selected
+          class.
+        </p>
+        <button class="primary-btn" id="processAllDocs" disabled>
+          <i class="ti ti-checks" aria-hidden="true"></i> Process All Documents
         </button>
       </div>
+
       <div id="addClassScreen" class="hidden">
         <div class="form-panel">
           <h4>Create New Class</h4>
@@ -63,8 +72,7 @@
           </div>
           <div class="form-field">
             <label for="newClassType">Class type</label>
-            <select id="newClassType">
-            </select>
+            <select id="newClassType"></select>
           </div>
           <div class="form-field">
             <label for="newClassLesson">Current lesson</label>
@@ -76,9 +84,10 @@
             <button class="logout-btn" id="classBackBtn">Back</button>
             <button class="primary-btn" id="saveClassBtn">Save</button>
           </div>
-          <div id="classStatus" class="mb-1"></div>
+          <div id="classStatus" class="field-note mb-1"></div>
         </div>
       </div>
+
       <div id="addStudentsScreen" class="hidden">
         <h2 class="sr-only">
           Student list manager — add, view, and remove students with name,
@@ -94,18 +103,27 @@
               </h2>
               <p>Manage students and their linked documents.</p>
             </div>
-            <button class="btn-add" id="addStudent">
-              <i class="ti ti-plus" aria-hidden="true"></i> Add student
-            </button>
+            <div class="topbar-actions">
+              <button class="btn-import" id="importExcelBtn" type="button">
+                <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>
+                Import from Excel
+              </button>
+              <button class="btn-add" id="addStudent">
+                <i class="ti ti-plus" aria-hidden="true"></i> Add student
+              </button>
+              <input
+                type="file"
+                id="importExcelInput"
+                accept=".xlsx,.xls,.csv"
+                hidden
+              />
+            </div>
           </div>
           <div class="field-group">
-            <label>Class name</label>
-            <select id="studentClassDropdown" class="mb-1">
+            <label for="studentClassDropdown">Class name</label>
+            <select id="studentClassDropdown">
               <option value="">Select Class</option>
             </select>
-            <div class="errClass" id="errClass">
-              Please select a class.
-            </div>
           </div>
           <div id="listArea">
             <div class="empty-state" id="emptyState">
@@ -122,13 +140,20 @@
             <div class="modal">
               <div class="modal-header">
                 <h3 id="modalTitle">Add new student</h3>
+                <button
+                  class="btn-icon"
+                  id="closeModalBtn"
+                  type="button"
+                  aria-label="Close"
+                >
+                  <i class="ti ti-x" aria-hidden="true"></i>
+                </button>
               </div>
               <div class="field-group">
-                <label>Full name</label>
+                <label for="inputName">Full name</label>
                 <input
                   type="text"
                   id="inputName"
-                  value="Hana Pham"
                   placeholder="e.g. Trần Thị Hải"
                 />
                 <div class="err" id="errName">
@@ -136,11 +161,10 @@
                 </div>
               </div>
               <div class="field-group">
-                <label>Gmail address</label>
+                <label for="inputGmail">Gmail address</label>
                 <input
                   type="email"
                   id="inputGmail"
-                  value="hana@gmail.com"
                   placeholder="student@gmail.com"
                 />
                 <div class="err" id="errGmail">
@@ -148,9 +172,8 @@
                 </div>
               </div>
               <div class="field-group">
-                <label>Google Doc link</label>
+                <label for="inputDoc">Google Doc link</label>
                 <input
-                  value="https://docs.google.com/document/d/1qcO8zJLzD9E3MGN-lYjwegx3L8TZpX2wBClnXUjG8mI/edit?pli=1&tab=t.s4p7o0dwc0bs"
                   type="url"
                   id="inputDoc"
                   placeholder="https://docs.google.com/…"
@@ -168,11 +191,16 @@
             </div>
           </div>
           <div class="action-row">
-            <button class="logout-btn" id="backToHomePageBtn">Back To Homepage</button>
-            <button class="btn-add" id="saveStudentsBtn">Save Student List</button>
+            <button class="logout-btn" id="backToHomePageBtn">
+              Back To Homepage
+            </button>
+            <button class="btn-add" id="saveStudentsBtn">
+              Save Student List
+            </button>
           </div>
         </div>
       </div>
+
       <div id="missingTeacherScreen" class="hidden">
         <div class="missing-teacher-box">
           <p class="warning-text">
@@ -186,7 +214,8 @@
       </div>
       <div id="result"></div>
     </div>
-    <div class="mb-1" id="status"></div>
+    <div id="status"></div>
+    <script src="lib/xlsx.full.min.js"></script>
     <script type="module" src="addNewStudents.js"></script>
     <script type="module" src="popup.js"></script>
   </body>

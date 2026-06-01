@@ -6,14 +6,33 @@ var cancelAddNewStudentBtn = document.getElementById("cancelAddNewStudentBtn");
 var confirmAddNewStudentBtn = document.getElementById(
   "confirmAddNewStudentBtn",
 );
+var importExcelBtn = document.getElementById("importExcelBtn");
+var importExcelInput = document.getElementById("importExcelInput");
 
 import { DOMAIN_BE, EXTENSION_SECRET_KEY } from "./config.js";
 import { ensureValidToken } from "./popup.js";
 document.addEventListener("DOMContentLoaded", async () => {
-  addStudent.addEventListener("click", openModal);
+  // Wrap in an arrow so the click event isn't passed as `idx` to openModal.
+  addStudent.addEventListener("click", () => openModal());
   cancelAddNewStudentBtn.addEventListener("click", closeModal);
   confirmAddNewStudentBtn.addEventListener("click", confirmStudent);
   saveStudentsBtn.addEventListener("click", saveStudents);
+
+  if (importExcelBtn && importExcelInput) {
+    importExcelBtn.addEventListener("click", () => importExcelInput.click());
+    importExcelInput.addEventListener("change", handleImportFile);
+  }
+
+  const closeModalBtn = document.getElementById("closeModalBtn");
+  if (closeModalBtn) closeModalBtn.addEventListener("click", closeModal);
+
+  // Click on the dimmed backdrop (outside the dialog) closes the modal.
+  const modalBg = document.getElementById("modalBg");
+  if (modalBg) {
+    modalBg.addEventListener("click", (event) => {
+      if (event.target === modalBg) closeModal();
+    });
+  }
 });
 
 function initials(name) {
@@ -92,7 +111,6 @@ function esc(str) {
 }
 
 function openModal(idx) {
-  console.log("openModal func");
   editIndex = idx !== undefined ? idx : -1;
   var title = document.getElementById("modalTitle");
   var btn = document.getElementById("confirmAddNewStudentBtn");
@@ -179,6 +197,121 @@ function removeStudent(i) {
   render();
 }
 
+// Map a worksheet (array of rows, each an array of cells) to student objects.
+// Supports an optional header row; otherwise falls back to the positional
+// order used elsewhere in this file: gmail, name, Google Doc link.
+function rowsToStudents(rows) {
+  var data = rows.filter(function (r) {
+    return r && r.some(function (c) {
+      return String(c).trim() !== "";
+    });
+  });
+  if (!data.length) return [];
+
+  var idx = { name: -1, gmail: -1, doc: -1 };
+  var header = data[0].map(function (c) {
+    return String(c).trim().toLowerCase();
+  });
+  var looksLikeHeader = header.some(function (c) {
+    return /name|gmail|email|doc|link/.test(c);
+  });
+
+  if (looksLikeHeader) {
+    header.forEach(function (c, i) {
+      if (idx.gmail < 0 && /gmail|email|mail/.test(c)) idx.gmail = i;
+      else if (idx.name < 0 && /name|student|full/.test(c)) idx.name = i;
+      else if (idx.doc < 0 && /doc|link|url/.test(c)) idx.doc = i;
+    });
+    data = data.slice(1);
+  }
+  // Fall back to positional columns for any field a header didn't resolve.
+  if (idx.gmail < 0) idx.gmail = 0;
+  if (idx.name < 0) idx.name = 1;
+  if (idx.doc < 0) idx.doc = 2;
+
+  return data
+    .map(function (r) {
+      return {
+        name: String(r[idx.name] != null ? r[idx.name] : "").trim(),
+        gmail: String(r[idx.gmail] != null ? r[idx.gmail] : "").trim(),
+        doc: String(r[idx.doc] != null ? r[idx.doc] : "").trim(),
+      };
+    })
+    .filter(function (s) {
+      return s.name && s.gmail;
+    });
+}
+
+// Merge imported students into the list, skipping gmails already present.
+function mergeImportedStudents(imported) {
+  var existing = {};
+  students.forEach(function (s) {
+    existing[s.gmail.toLowerCase()] = true;
+  });
+  var added = 0;
+  var skipped = 0;
+  imported.forEach(function (s) {
+    var key = s.gmail.toLowerCase();
+    if (existing[key]) {
+      skipped++;
+      return;
+    }
+    existing[key] = true;
+    students.push(s);
+    added++;
+  });
+  return { added: added, skipped: skipped };
+}
+
+function handleImportFile(event) {
+  var input = event.target;
+  var file = input.files && input.files[0];
+  if (!file) return;
+
+  if (typeof XLSX === "undefined") {
+    alert("Import library failed to load. Please reload the extension.");
+    input.value = "";
+    return;
+  }
+
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      var wb = XLSX.read(e.target.result, { type: "array" });
+      var sheet = wb.Sheets[wb.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false });
+      var imported = rowsToStudents(rows);
+
+      if (!imported.length) {
+        alert(
+          "No valid students found. Expected columns: Gmail, Name, Google Doc link.",
+        );
+        return;
+      }
+
+      var result = mergeImportedStudents(imported);
+      render();
+
+      var msg = "Imported " + result.added + " student";
+      if (result.added !== 1) msg += "s";
+      if (result.skipped) msg += " (" + result.skipped + " duplicate skipped)";
+      var status = document.getElementById("status");
+      if (status) status.innerText = msg;
+      else alert(msg);
+    } catch (err) {
+      console.error("Error importing file:", err);
+      alert("Could not read the file. Please use a valid Excel or CSV file.");
+    } finally {
+      input.value = "";
+    }
+  };
+  reader.onerror = function () {
+    alert("Could not read the file.");
+    input.value = "";
+  };
+  reader.readAsArrayBuffer(file);
+}
+
 function parseStudentRows(rowsText) {
   const lines = rowsText
     .split("\n")
@@ -220,6 +353,15 @@ async function saveStudents() {
   }
 
   if (status) status.innerText = "Saving students...";
+
+  if (window.BYPASS_LOGIN) {
+    if (status) status.innerText = "Students added successfully. (bypass mode)";
+    students = [];
+    render();
+    window.showMainScreen();
+    return;
+  }
+
   try {
     const token = await ensureValidToken();
     const response = await fetch(`${DOMAIN_BE}/students`, {
