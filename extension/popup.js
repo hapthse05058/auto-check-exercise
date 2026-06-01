@@ -1,19 +1,30 @@
-﻿import { DOMAIN_BE_DEV, DOMAIN_BE, EXTENSION_SECRET_KEY } from "./config.js";
+﻿import { DOMAIN_BE, EXTENSION_SECRET_KEY, BYPASS_LOGIN } from "./config.js";
 
-// end create fake data
 const project_number = "159733287448";
 const statusDiv = () => document.getElementById("status");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-// start create fake data
-const contentMain = (async () => {
-  if (DOMAIN_BE === DOMAIN_BE_DEV) {
-    const src = chrome.runtime.getURL("./assets/mockData.js");
-    const fakeData = await import(src);
-    return fakeData;
-  }
-})();
 const basic_since_01042026 = 'basic_since_01042026';
 const basic_before_31032026 = 'basic_before_31032026';
+
+// ---------------------------------------------------------------------------
+// DEV-ONLY mock data, used only when BYPASS_LOGIN is on (see config.js). It lets
+// every screen render with realistic content without OAuth or the backend.
+// ---------------------------------------------------------------------------
+const MOCK_TEACHER = { id: "mock-teacher", name: "Test Teacher" };
+const MOCK_CLASS_TYPES = [
+  { code: basic_since_01042026, name: "Basic (since 01/04/2026)" },
+  { code: basic_before_31032026, name: "Basic (before 31/03/2026)" },
+];
+const MOCK_CLASSES = [
+  { id: "class-1", name: "Basic A1 — Morning", classType: basic_since_01042026 },
+  { id: "class-2", name: "Basic A2 — Evening", classType: basic_before_31032026 },
+];
+const MOCK_LESSONS = [
+  { id: "buoi-02", name: "BUỔI 02" },
+  { id: "buoi-03", name: "BUỔI 03" },
+  { id: "buoi-04", name: "BUỔI 04" },
+  { id: "buoi-15", name: "BUỔI 15" },
+];
 var loginBtn = document.getElementById("loginBtn");
 var logoutBtn = document.getElementById("logoutBtn");
 var processAllDocs = document.getElementById("processAllDocs");
@@ -36,6 +47,16 @@ let currentLesson;
 let classList = [];
 let selectedClass;
 let classTypes = [];
+
+// Expose the helpers addNewStudents.js needs through `window`. These are set
+// once at module load (function declarations are hoisted) so they are always
+// available — not only after a silent token refresh.
+window.ensureValidToken = ensureValidToken;
+window.fetchClasses = fetchClasses;
+window.showMainScreen = showMainScreen;
+window.DOMAIN_BE = DOMAIN_BE;
+window.EXTENSION_SECRET_KEY = EXTENSION_SECRET_KEY;
+window.BYPASS_LOGIN = BYPASS_LOGIN;
 
 function handleAfterLogout() {
   statusDiv().innerText = PLEASE_LOGIN_MESSAGE;
@@ -68,6 +89,8 @@ function getTeacherInfoFromSessionStorage() {
 }
 
 async function loadTeacherInfo() {
+  if (BYPASS_LOGIN) return MOCK_TEACHER;
+
   const storedTeacher = getTeacherInfoFromSessionStorage();
   if (storedTeacher && storedTeacher.id) {
     return storedTeacher;
@@ -119,11 +142,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 1. Initialize global variables or UI
   const status = document.getElementById("status");
   // 2. Load stored data (like your accessToken)
-  const data = await chrome.storage.local.get(["access_token"]);
-  if (data.access_token) {
+  if (BYPASS_LOGIN) {
+    // Dev shortcut: go straight into the app with mock data, no OAuth.
     await handleAfterLogin();
   } else {
-    handleAfterLogout();
+    const data = await chrome.storage.local.get(["access_token"]);
+    if (data.access_token) {
+      await handleAfterLogin();
+    } else {
+      handleAfterLogout();
+    }
   }
 
   // Add event listeners for dropdowns
@@ -221,10 +249,6 @@ function showMissingTeacherScreen() {
   logoutBtn.style.display = "block";
 }
 
-function hideMissingTeacherScreen() {
-  missingTeacherScreen.style.display = "none";
-}
-
 function setNewClassNameError(text) {
   const errorElement = document.getElementById("newClassNameError");
   if (errorElement) {
@@ -233,6 +257,8 @@ function setNewClassNameError(text) {
 }
 
 async function checkClassNameExists(name) {
+  if (BYPASS_LOGIN) return false;
+
   const token = await ensureValidToken();
   const response = await fetch(
     `${DOMAIN_BE}/classes/check-name?name=${encodeURIComponent(name)}`,
@@ -293,6 +319,18 @@ async function fetchClassTypes() {
   const typeSelect = document.getElementById("newClassType");
   typeSelect.innerHTML = '<option value="">Loading class types...</option>';
 
+  if (BYPASS_LOGIN) {
+    classTypes = MOCK_CLASS_TYPES;
+    typeSelect.innerHTML = '<option value="">Select class type</option>';
+    classTypes.forEach((classType) => {
+      const option = document.createElement("option");
+      option.value = classType.code;
+      option.textContent = classType.name || classType.code;
+      typeSelect.appendChild(option);
+    });
+    return;
+  }
+
   try {
     const token = await ensureValidToken();
     const response = await fetch(`${DOMAIN_BE}/class-types`, {
@@ -337,6 +375,17 @@ async function loadLessonsForNewClass() {
     return;
   }
   lessonSelect.innerHTML = '<option value="">Loading lessons...</option>';
+
+  if (BYPASS_LOGIN) {
+    lessonSelect.innerHTML = '<option value="">Select lesson</option>';
+    MOCK_LESSONS.forEach((lesson) => {
+      const option = document.createElement("option");
+      option.value = lesson.id;
+      option.textContent = lesson.name || lesson.id;
+      lessonSelect.appendChild(option);
+    });
+    return;
+  }
 
   try {
     const token = await ensureValidToken();
@@ -420,6 +469,14 @@ async function saveNewClass() {
     return;
   }
 
+  if (BYPASS_LOGIN) {
+    status.innerText = "Class created successfully. (bypass mode)";
+    MOCK_CLASSES.push({ id: `class-${MOCK_CLASSES.length + 1}`, name, classType });
+    await fetchClasses();
+    showMainScreen();
+    return;
+  }
+
   status.innerText = "Saving class...";
   try {
     const token = await ensureValidToken();
@@ -489,13 +546,6 @@ async function refreshSilentToken() {
       resolve,
     );
   });
-  
-  // Make these functions globally available for addNewStudents.js
-  window.ensureValidToken = ensureValidToken;
-  window.fetchClasses = fetchClasses;
-  window.showMainScreen = showMainScreen;
-  window.DOMAIN_BE = DOMAIN_BE;
-  window.EXTENSION_SECRET_KEY = EXTENSION_SECRET_KEY;
 
   if (
     !result.refresh_token ||
@@ -539,6 +589,13 @@ async function refreshSilentToken() {
 }
 
 async function fetchClasses() {
+  if (BYPASS_LOGIN) {
+    classList = MOCK_CLASSES;
+    populateClassDropdown(classList);
+    populateStudentClassDropdown(classList);
+    return;
+  }
+
   try {
     const token = await ensureValidToken();
     let teacherInfo = getTeacherInfoFromSessionStorage();
@@ -596,6 +653,14 @@ function populateStudentClassDropdown(classes) {
 }
 
 async function fetchLessons(classType) {
+  if (BYPASS_LOGIN) {
+    lessons = MOCK_LESSONS;
+    populateLessonDropdown(lessons);
+    currentLesson = null;
+    checkEnableProcessButton();
+    return;
+  }
+
   try {
     const token = await ensureValidToken();
     const response = await fetch(
@@ -656,6 +721,10 @@ async function fetchCurrentLesson(classId) {
 
 async function updateCurrentLessonForClass(classId, lessonId) {
   if (!classId || !lessonId) return false;
+  if (BYPASS_LOGIN) {
+    currentLesson = lessonId;
+    return true;
+  }
   try {
     const token = await ensureValidToken();
     const response = await fetch(`${DOMAIN_BE}/classes/current-lesson`, {
@@ -689,6 +758,10 @@ function getLessonName(lessonId) {
 }
 
 async function fetchStudents(classId) {
+  if (BYPASS_LOGIN) {
+    alert("Bypass mode is on — document processing is disabled for UI testing.");
+    return [];
+  }
   try {
     const token = await ensureValidToken();
     const response = await fetch(`${DOMAIN_BE}/students?classId=${classId}`, {
@@ -734,7 +807,6 @@ function checkEnableProcessButton() {
 //Get content by doc id and tab id
 async function processDocs() {
   const links = await fetchStudents(classDropdown.value);
-  // const links = parseDocLinks(document.getElementById("docLinks").value);
   if (!links.length) {
     alert("No student documents found for this class.");
     return;
@@ -817,8 +889,7 @@ async function autoCheckExercises(studentsExerciseList) {
               body: JSON.stringify({ items: quesAndAnsArr }),
             });
 
-            const result = await gradeResponse.json(); //todo
-            // const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
+            const result = await gradeResponse.json();
             if (result.assistantText) {
               await writeToGGDocFile(
                 result.assistantText,
@@ -890,20 +961,6 @@ document.getElementById("loginBtn").onclick = () => {
     },
   );
 };
-
-function getStoredTokens() {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(["access_token"], (result) => {
-      resolve({ accessToken: result.accessToken || "" });
-    });
-  });
-}
-
-// function setStoredToken(accessToken) {
-//   return new Promise((resolve) => {
-//     chrome.storage.local.set({ accessToken }, () => resolve());
-//   });
-// }
 
 /**
  * Fetches text content from a specific tab in a Google Doc using the REST API.
@@ -1063,13 +1120,6 @@ function getQuesAndAnsForLesson23(exercisePart4) {
   return quesAndAnsArrPartIV;
 }
 
-function addQuesAndAnsIntoArr(qnaObj, quesAndAnsArrPartIV) {
-  if (qnaObj?.question && qnaObj?.answer) {
-    quesAndAnsArrPartIV.push(qnaObj);
-    qnaObj = null;
-  }
-}
-
 //Hanlde special lesson: Buổi 15, 16, 17. Excercise part III contain complex senctence
 function getQuesAndAnsForSpecialLesson(exercisePart4) {
   let quesAndAnsArrPartIV = [];
@@ -1209,7 +1259,6 @@ function getQesAndAnsFromPartIVOfTheTargetTab(targetTab) {
     quesAndAnsArrPartIV = getQuesAndAnsForNormalLession(exercisePart4);
   }
 
-  console.log(quesAndAnsArrPartIV)
   //Filter to get elements which contain answer
   let finalArr = quesAndAnsArrPartIV.filter((item) => {
     if (!EMPTY_ANSWER.includes(item.answer?.trim())) {
@@ -1544,25 +1593,4 @@ function startsWithArrow(sentence) {
 
 function containsCorrectMark(str) {
   return str.includes(IS_CORRECT_ANSWER);
-}
-
-function parseDocLinks(text) {
-  const lines = text.split("\n").filter((line) => line.trim() !== "");
-  const docObjects = [];
-
-  lines.forEach((link) => {
-    // Regex to find the ID between /d/ and /edit
-    const docIdMatch = link.match(/\/d\/(.+?)\//);
-    // Regex to find the tab ID after tab=
-    const tabIdMatch = link.match(/tab=(.+?)(&|$)/);
-
-    if (docIdMatch) {
-      docObjects.push({
-        docId: docIdMatch[1],
-        tabId: tabIdMatch[1] || "t.0", // Default to first tab if not found
-      });
-    }
-  });
-
-  return docObjects;
 }
