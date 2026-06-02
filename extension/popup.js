@@ -729,9 +729,11 @@ function checkEnableProcessButton() {
 
 //Get content by doc id and tab id
 async function processDocs() {
+  processAllDocs.disabled = true;
   // const links = await fetchStudents(classDropdown.value);
   const links = parseDocLinks(document.getElementById("docLinks").value);
   if (!links.length) {
+    processAllDocs.disabled = false;
     alert("No student documents found for this class.");
     return;
   }
@@ -790,51 +792,56 @@ async function autoCheckExercises(studentsExerciseList) {
   const CONCURRENCY_LIMIT = 5;
   const chunks = chunkArray(studentsExerciseList, CONCURRENCY_LIMIT);
 
-  for (const chunk of chunks) {
-    await Promise.all(
-      chunk.map(async (stuExercise, index) => {
-        await sleep(index * 25000);
+  try {
+    for (const chunk of chunks) {
+      await Promise.all(
+        chunk.map(async (stuExercise, index) => {
+          await sleep(index * 25000);
 
-        // Refresh token trước khi viết file vì quá trình chờ AI có thể rất lâu (25s * index)
-        const currentToken = await ensureValidToken();
+          // Refresh token trước khi viết file vì quá trình chờ AI có thể rất lâu (25s * index)
+          const currentToken = await ensureValidToken();
 
-        const { quesAndAnsArr, student } = stuExercise;
-        if (wasExerciseReviewedByAI(student.exercise)) {
-          // alert(`Some student's exercise in your class have been checked!`)
-          statusDiv().innerText += `\n This exercise has been checked: ${student.docId}. Skip checking it again...`;
-        } else {
-          try {
-            // const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
-            //   method: "POST",
-            //   headers: {
-            //     Authorization: `Bearer ${currentToken}`,
-            //     "Content-Type": "application/json",
-            //     "x-api-key": EXTENSION_SECRET_KEY,
-            //   },
-            //   body: JSON.stringify({ items: quesAndAnsArr }),
-            // });
+          const { quesAndAnsArr, student } = stuExercise;
+          if (wasExerciseReviewedByAI(student.exercise)) {
+            // alert(`Some student's exercise in your class have been checked!`)
+            statusDiv().innerText += `\n This exercise has been checked: ${student.docId}. Skip checking it again...`;
+          } else {
+              try {
+                const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${currentToken}`,
+                    "Content-Type": "application/json",
+                    "x-api-key": EXTENSION_SECRET_KEY,
+                  },
+                  body: JSON.stringify({ items: quesAndAnsArr }),
+                });
 
-            // const result = await gradeResponse.json(); //todo
-            const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
-            if (result.assistantText) {
-              await writeToGGDocFile(
-                result.assistantText,
-                student,
-                currentToken,
-              );
-            }
-          } catch (err) {
-            console.error("AutoCheck Error:", err);
+                const result = await gradeResponse.json();
+                // const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
+                if (result.aiResponse) {
+                  await writeToGGDocFile(
+                    result.aiResponse,
+                    student,
+                    currentToken,
+                  );
+                }
+              } catch(err) {
+                console.log(err)
+              }
           }
-        }
-      }),
-    );
-    statusDiv().innerText += `\n Complete handling ${chunk.length} doc, continue...`;
+        }),
+      );
+      statusDiv().innerText += `\n Complete handling ${chunk.length} doc, continue...`;
+    }
+    // Play success sound todo
+    const soundUrl = chrome.runtime.getURL("assets/successful_sound.mp3");
+    const sound = new Audio(soundUrl);
+    await sound.play().catch((err) => console.error("Error playing sound:", err));
+    processAllDocs.disabled = false;
+  } catch (err) {
+    console.error("AutoCheck Error:", err);
   }
-  // Play success sound todo
-  const soundUrl = chrome.runtime.getURL("assets/successful_sound.mp3");
-  const sound = new Audio(soundUrl);
-  await sound.play().catch((err) => console.error("Error playing sound:", err));
   // alert(`Đã chấm bài xong, bạn hãy review lại kết quả nhé!`);
   statusDiv().innerText += `\n Processing complete!\nGrading student's exercises completed! You can review the result!!`;
 }
@@ -948,7 +955,14 @@ const chunkArray = (array, size) => {
   return result;
 };
 
-document.getElementById("processAllDocs").onclick = processDocs;
+document.getElementById("processAllDocs").addEventListener("click", (e) => {
+  // Add this explicit safety guard at the very top
+  if (e.currentTarget.disabled) {
+    return; 
+  }
+  processDocs();
+  // Your processing logic here...
+});
 
 document.getElementById("logoutBtn").onclick = () => {
   chrome.identity.getAuthToken({ interactive: false }, (token) => {
