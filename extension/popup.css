@@ -148,7 +148,7 @@ h3 {
 .mb-1 {
   margin-bottom: 1rem;
 }
-#processAllDocs:disabled {
+button:disabled {
   background-color: #ccc;
   cursor: not-allowed;
 }

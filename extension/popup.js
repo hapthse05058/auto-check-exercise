@@ -83,6 +83,7 @@ async function loadTeacherInfo() {
     },
   });
   if (response.status === 404) {
+    alert("You're not registed. Please contact admin to use the system.");
     return null;
   }
   if (!response.ok) {
@@ -184,13 +185,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("newClassName").addEventListener("input", () => {
     setNewClassNameError("");
+    updateSaveClassBtnState();
   });
   document.getElementById("newClassName").addEventListener("blur", async () => {
     await verifyClassNameField();
+    updateSaveClassBtnState();
   });
   document
     .getElementById("newClassType")
-    .addEventListener("change", loadLessonsForNewClass);
+    .addEventListener("change", async () => {
+      await loadLessonsForNewClass();
+      updateSaveClassBtnState();
+    });
+  document.getElementById("newClassLesson").addEventListener("change", () => {
+    updateSaveClassBtnState();
+  });
 
   document.addEventListener("click", (event) => {
     if (!menuOptions.contains(event.target) && event.target !== menuButton) {
@@ -226,6 +235,15 @@ function setNewClassNameError(text) {
   if (errorElement) {
     errorElement.innerText = text || "";
   }
+}
+
+function updateSaveClassBtnState() {
+  const btn = document.getElementById("saveClassBtn");
+  if (!btn) return;
+  const name = document.getElementById("newClassName")?.value.trim();
+  const type = document.getElementById("newClassType")?.value;
+  const lesson = document.getElementById("newClassLesson")?.value;
+  btn.disabled = !(name && type && lesson);
 }
 
 async function checkClassNameExists(name) {
@@ -389,6 +407,7 @@ async function showAddClassScreen() {
   statusDiv().innerText = "Create a new class for your account.";
   await fetchClassTypes();
   document.getElementById("newClassLesson").innerHTML = '<option value="">Select lesson</option>';
+  updateSaveClassBtnState();
 }
 
 function showAddStudentsScreen() {
