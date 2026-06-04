@@ -748,9 +748,9 @@ function checkEnableProcessButton() {
 
 //Get content by doc id and tab id
 async function processDocs() {
-  processAllDocs.disabled = true;
-  // const links = await fetchStudents(classDropdown.value);
-  const links = parseDocLinks(document.getElementById("docLinks").value);
+  // processAllDocs.disabled = true;
+  const links = await fetchStudents(classDropdown.value);
+  // const links = parseDocLinks(document.getElementById("docLinks").value);
   if (!links.length) {
     processAllDocs.disabled = false;
     alert("No student documents found for this class.");
@@ -838,9 +838,9 @@ async function autoCheckExercises(studentsExerciseList) {
 
                 const result = await gradeResponse.json();
                 // const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
-                if (result.aiResponse) {
+                if (result.assistantText) {
                   await writeToGGDocFile(
-                    result.aiResponse,
+                    result.assistantText,
                     student,
                     currentToken,
                   );
@@ -1035,10 +1035,10 @@ const TAB_NAME_LIST_FOR_BASIC_CLASS_BEFORE_31032026 = [
   { tableIndex: [6, 7], tabName: "BUỔI 15" },
   { tableIndex: [6, 7], tabName: "BUỔI 16" },
   { tableIndex: [6, 7], tabName: "BUỔI 17" },
-  { tableIndex: [6, 7], tabName: "BUỔI 18" },
-  { tableIndex: [6, 7], tabName: "BUỔI 21" },
-  { tableIndex: [6, 7], tabName: "BUỔI 22" },
-  { tableIndex: [6, 7], tabName: "BUỔI 23" },
+  { tableIndex: [6], tabName: "BUỔI 18" },
+  { tableIndex: [6], tabName: "BUỔI 21" },
+  { tableIndex: [6], tabName: "BUỔI 22" },
+  { tableIndex: [6], tabName: "BUỔI 23" },
 ];
 
 function getTableIndexOfExercise(tabName) {
@@ -1064,7 +1064,7 @@ function getQuesAndAnsForLesson23(exercisePart4) {
         let qnaObj = getNormalSentence(qna);
         if (qnaObj?.question && qnaObj?.answer) {
           quesAndAnsArrPartIV.push(qnaObj);
-          qnaObj = null;
+          qnaObj = {};
         }
       } else if (qna.length === 3) {
         qna = qna.map((item) => item.content);
@@ -1073,20 +1073,13 @@ function getQuesAndAnsForLesson23(exercisePart4) {
         let qnaObj = { question: ques, answer: ans };
         if (qnaObj?.question && qnaObj?.answer) {
           quesAndAnsArrPartIV.push(qnaObj);
-          qnaObj = null;
+          qnaObj = {};
         }
       }
     }
   }
 
   return quesAndAnsArrPartIV;
-}
-
-function addQuesAndAnsIntoArr(qnaObj, quesAndAnsArrPartIV) {
-  if (qnaObj?.question && qnaObj?.answer) {
-    quesAndAnsArrPartIV.push(qnaObj);
-    qnaObj = null;
-  }
 }
 
 //Hanlde special lesson: Buổi 15, 16, 17. Excercise part III contain complex senctence
@@ -1102,7 +1095,7 @@ function getQuesAndAnsForSpecialLesson(exercisePart4) {
         let qnaObj = getNormalSentence(qna);
         if (qnaObj?.question && qnaObj?.answer) {
           quesAndAnsArrPartIV.push(qnaObj);
-          qnaObj = null;
+          qnaObj = {};
         }
       } else {
         qna = item.tableCells[0].content.map((item) => {
@@ -1117,7 +1110,7 @@ function getQuesAndAnsForSpecialLesson(exercisePart4) {
         let qnaObj = getComplexSentence(qna);
         if (qnaObj?.question && qnaObj?.answer) {
           quesAndAnsArrPartIV.push(qnaObj);
-          qnaObj = null;
+          qnaObj = {};
         }
       }
     }
@@ -1188,7 +1181,7 @@ function getQuesAndAnsForNormalLession(exercisePart4) {
           }
           if (qnaObj?.question && qnaObj?.answer) {
             quesAndAnsArrPartIV.push(qnaObj);
-            qnaObj = null;
+            qnaObj = {};
           }
         }
       }
@@ -1229,9 +1222,11 @@ function getQesAndAnsFromPartIVOfTheTargetTab(targetTab, tableIndex) {
 
   console.log(quesAndAnsArrPartIV)
   //Filter to get elements which contain answer
-  let finalArr = quesAndAnsArrPartIV.filter((item) => {
-    if (!EMPTY_ANSWER.includes(item.answer?.trim())) {
-      return item;
+  let finalArr = [];
+  quesAndAnsArrPartIV.forEach((item) => {
+    const answer = item.answer?.trim();
+    if (hasAnswer(answer)) {
+      finalArr.push(item);
     }
   });
   return finalArr;
@@ -1583,4 +1578,26 @@ function parseDocLinks(text) {
   });
 
   return docObjects;
+}
+function hasAnswer(val) {
+  // 1. If it's null or undefined, it only contains allowed values (return false)
+  if (val === null || val === undefined) {
+    return false;
+  }
+
+  // 2. Convert to string just in case it's a number or boolean
+  const str = String(val);
+
+  // 3. If it's an empty string, it's allowed (return false)
+  if (str === "") {
+    return false;
+  }
+
+  // 4. RegEx: Match any character that is NOT an arrow (→), a space ( ), or a newline (\n)
+  // [^...] is a negated character set (matches anything NOT inside it)
+  // \s matches all whitespace (spaces, tabs, newlines)
+  const invalidCharRegex = /[^→\s]/;
+
+  // Returns true if an illegal character is found, false if it only contains allowed ones
+  return invalidCharRegex.test(str);
 }
