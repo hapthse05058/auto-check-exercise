@@ -25,7 +25,7 @@
             </div>
           </div>
           <div id="btn-group" class="btn-group">
-            <button class="primary-btn float-r" id="loginBtn">Login</button>
+            <button class="primary-btn float-r" id="loginBtn">Login by Gmail</button>
             <button class="logout-btn" id="logoutBtn">Logout</button>
           </div>
         </div>
@@ -51,13 +51,13 @@
         <div class="login-panel">
           <h4>Login</h4>
           <div class="login-methods">
-            <div class="method-tab active" id="googleTab">Google Login</div>
-            <div class="method-tab" id="usernameTab">Username/Password</div>
+            <div class="method-tab active" id="usernameTab">Username/Password</div>
+            <div class="method-tab" id="googleTab">Google Login</div>
           </div>
-          <div id="googleLoginForm" class="login-form">
-            <p>Click the login button at the top to proceed with Google OAuth</p>
+          <div id="googleLoginForm" class="login-form hidden">
+            <p>Click the login button at the top right to proceed with Gmail login</p>
           </div>
-          <div id="usernameLoginForm" class="login-form hidden">
+          <div id="usernameLoginForm" class="login-form">
             <div class="form-field">
               <label for="loginUsername">Username</label>
               <input id="loginUsername" type="text" placeholder="Enter your username" />
@@ -67,9 +67,9 @@
               <input id="loginPassword" type="password" placeholder="Enter your password" />
             </div>
             <button class="primary-btn" id="usernameLoginBtn">Login</button>
-            <div class="forgot-password-link">
+            <!-- <div class="forgot-password-link">
               <a href="#" id="forgotPasswordLink">Forgot password?</a>
-            </div>
+            </div> -->
             <div id="usernameLoginStatus" class="mb-1"></div>
           </div>
         </div>
@@ -84,9 +84,43 @@
           </div>
           <div class="action-row">
             <button class="logout-btn" id="cancelResetBtn">Cancel</button>
-            <button class="primary-btn" id="sendResetBtn">Send Reset Link</button>
+            <button class="primary-btn" id="sendResetBtn">Send Reset Email</button>
           </div>
           <div id="resetStatus" class="mb-1"></div>
+        </div>
+      </div>
+      <div id="resetTokenScreen" class="hidden">
+        <div class="form-panel">
+          <h4>Enter Reset Token</h4>
+          <p>We've sent a password reset token to your email. Please paste it below.</p>
+          <div class="form-field">
+            <label for="resetTokenInput">Reset Token</label>
+            <textarea id="resetTokenInput" type="text" placeholder="Paste the reset token from your email" rows="4" style="font-family: monospace; font-size: 12px;"></textarea>
+          </div>
+          <div class="action-row">
+            <button class="logout-btn" id="cancelTokenBtn">Back</button>
+            <button class="primary-btn" id="confirmTokenBtn">Continue</button>
+          </div>
+          <div id="tokenStatus" class="mb-1"></div>
+        </div>
+      </div>
+      <div id="resetPasswordScreen" class="hidden">
+        <div class="form-panel">
+          <h4>Create New Password</h4>
+          <p>Enter your new password below</p>
+          <div class="form-field">
+            <label for="newPasswordInput">New Password</label>
+            <input id="newPasswordInput" type="password" placeholder="Enter new password (min 6 characters)" />
+          </div>
+          <div class="form-field">
+            <label for="confirmPasswordInput">Confirm Password</label>
+            <input id="confirmPasswordInput" type="password" placeholder="Confirm your new password" />
+          </div>
+          <div class="action-row">
+            <button class="logout-btn" id="cancelResetPasswordBtn">Cancel</button>
+            <button class="primary-btn" id="submitResetPasswordBtn">Reset Password</button>
+          </div>
+          <div id="resetPasswordStatus" class="mb-1"></div>
         </div>
       </div>
       <div id="addClassScreen" class="hidden">

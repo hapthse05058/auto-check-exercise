@@ -13,7 +13,7 @@ h3 {
   width: var(--w-50);
 }
 .btn-group {
-  width: var(--w-50);
+  width: fit-content;
 }
 .logout-btn {
   float: right;

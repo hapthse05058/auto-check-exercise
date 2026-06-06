@@ -99,6 +99,7 @@ async function loadTeacherInfo() {
 }
 
 async function handleAfterLogin() {
+  loginScreen.style.display = "none";
   statusDiv().innerText = READY_TO_PROCESS_MESSAGE;
   loginBtn.style.display = "none";
   logoutBtn.style.display = "block";
@@ -245,6 +246,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("resetIdentifier").addEventListener("keypress", (e) => {
     if (e.key === "Enter") handleForgotPassword();
   });
+
+  // Reset password screen event listeners
+  const resetPasswordScreen = document.getElementById("resetPasswordScreen");
+  if (resetPasswordScreen) {
+    document.getElementById("cancelResetPasswordBtn").onclick = () => {
+      sessionStorage.removeItem("reset_token");
+      sessionStorage.removeItem("reset_token_expires_in");
+      showLoginScreen();
+    };
+
+    document.getElementById("submitResetPasswordBtn").onclick = handleResetPassword;
+    document.getElementById("newPasswordInput").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") handleResetPassword();
+    });
+    document.getElementById("confirmPasswordInput").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") handleResetPassword();
+    });
+  }
 });
 
 function showMissingTeacherScreen() {
@@ -1012,12 +1031,91 @@ async function handleForgotPassword() {
       return;
     }
 
-    statusElement.innerText = "Reset link sent! Check your email. You will be redirected shortly.";
+    const data = await response.json();
+    
+    // Store the reset token for use in the next step
+    if (data.reset_token) {
+      sessionStorage.setItem("reset_token", data.reset_token);
+      sessionStorage.setItem("reset_token_expires_in", data.reset_token_expires_in);
+      
+      statusElement.innerText = "Reset link sent! Proceed to set your new password.";
+      statusElement.style.color = "green";
+      await sleep(1000);
+      showResetPasswordScreen();
+    } else {
+      statusElement.innerText = data.message || "Reset request processed.";
+      statusElement.style.color = "green";
+      await sleep(2000);
+      showLoginScreen();
+    }
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    statusElement.innerText = "Error connecting to server. Please try again.";
+    statusElement.style.color = "red";
+  }
+}
+
+async function handleResetPassword() {
+  const newPassword = document.getElementById("newPasswordInput").value.trim();
+  const confirmPassword = document.getElementById("confirmPasswordInput").value.trim();
+  const statusElement = document.getElementById("resetPasswordStatus");
+
+  if (!newPassword || !confirmPassword) {
+    statusElement.innerText = "Please enter and confirm your new password.";
+    statusElement.style.color = "red";
+    return;
+  }
+
+  if (newPassword.length < 6) {
+    statusElement.innerText = "Password must be at least 6 characters long.";
+    statusElement.style.color = "red";
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    statusElement.innerText = "Passwords do not match. Please try again.";
+    statusElement.style.color = "red";
+    return;
+  }
+
+  statusElement.innerText = "Resetting password...";
+  statusElement.style.color = "black";
+
+  try {
+    const reset_token = sessionStorage.getItem("reset_token");
+    if (!reset_token) {
+      statusElement.innerText = "Reset token not found. Please start over.";
+      statusElement.style.color = "red";
+      return;
+    }
+
+    const response = await fetch(`${DOMAIN_BE}/auth/reset-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+      body: JSON.stringify({ reset_token, new_password: newPassword }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      statusElement.innerText = data?.error || "Failed to reset password.";
+      statusElement.style.color = "red";
+      return;
+    }
+
+    statusElement.innerText = "Password reset successfully! Redirecting to login...";
     statusElement.style.color = "green";
+    
+    // Clear the reset token
+    sessionStorage.removeItem("reset_token");
+    sessionStorage.removeItem("reset_token_expires_in");
+    
     await sleep(2000);
     showLoginScreen();
   } catch (error) {
-    console.error("Forgot password error:", error);
+    console.error("Reset password error:", error);
     statusElement.innerText = "Error connecting to server. Please try again.";
     statusElement.style.color = "red";
   }
@@ -1034,6 +1132,30 @@ function showForgotPasswordScreen() {
   loginBtn.style.display = "none";
   logoutBtn.style.display = "none";
   statusDiv().innerText = "Reset your password";
+  // Clear any previous input
+  document.getElementById("resetIdentifier").value = "";
+  document.getElementById("resetStatus").innerText = "";
+}
+
+function showResetPasswordScreen() {
+  container.style.display = "none";
+  missingTeacherScreen.style.display = "none";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "none";
+  loginScreen.style.display = "none";
+  forgotPasswordScreen.style.display = "none";
+  const resetPasswordScreen = document.getElementById("resetPasswordScreen");
+  if (resetPasswordScreen) {
+    resetPasswordScreen.style.display = "block";
+  }
+  menuButton.style.display = "none";
+  loginBtn.style.display = "none";
+  logoutBtn.style.display = "none";
+  statusDiv().innerText = "Enter your new password";
+  // Clear any previous input
+  document.getElementById("newPasswordInput").value = "";
+  document.getElementById("confirmPasswordInput").value = "";
+  document.getElementById("resetPasswordStatus").innerText = "";
 }
 
 function showLoginScreen() {
