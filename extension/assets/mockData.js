@@ -1,6 +1,6 @@
 export const fakeApiResponse = {
   "success": true,
-  "aiResponse": `| STT | Câu tiếng Việt                                         | Câu tiếng Anh sai                           | Chữa bài                                                                                   |
+  "assistantText": `| STT | Câu tiếng Việt                                         | Câu tiếng Anh sai                           | Chữa bài                                                                                   |
 |-----|-------------------------------------------------------|--------------------------------------------|-------------------------------------------------------------------------------------------|
 | 1   | Cô ấy đã bị mất điện thoại, nên cô ấy đã mượn cái của tôi. | She lost the phone, so she borrowed mine   | She **has lost** the phone, so she borrowed mine (Hành động vừa xảy ra, dùng thì hiện tại hoàn thành cho "mất điện thoại") |
 | 2   | Chúng tôi không thể giao đơn hàng của bạn trước thứ 6 tuần này. | We can’t deliver your order before friday of this week | We can’t deliver your order before **Friday** of this week (Tên ngày trong tuần viết hoa) |
