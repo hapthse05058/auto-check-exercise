@@ -152,3 +152,68 @@ button:disabled {
   background-color: #ccc;
   cursor: not-allowed;
 }
+
+/* Login Screen Styles */
+.login-panel {
+  border: 1px solid #ddd;
+  padding: 1rem;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.login-methods {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #eee;
+}
+
+.method-tab {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  font-weight: 500;
+  color: #666;
+  transition: all 0.3s ease;
+}
+
+.method-tab:hover {
+  color: #00977b;
+}
+
+.method-tab.active {
+  color: #00977b;
+  border-bottom-color: #00977b;
+}
+
+.login-form {
+  margin-top: 1rem;
+}
+
+.login-form p {
+  margin: 0 0 1rem 0;
+  color: #666;
+}
+
+.forgot-password-link {
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.forgot-password-link a {
+  color: #00977b;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.forgot-password-link a:hover {
+  text-decoration: underline;
+}
+
+#usernameLoginStatus,
+#resetStatus {
+  padding: 0.75rem;
+  border-radius: 4px;
+  font-size: 13px;
+  word-wrap: break-word;
+}

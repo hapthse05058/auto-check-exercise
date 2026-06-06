@@ -24,15 +24,34 @@ async function initializeSignupPage() {
   };
 
   document.getElementById("saveBtn").onclick = async () => {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const gmail = document.getElementById("gmail").value.trim();
     const name = document.getElementById("name").value.trim();
     const phone = document.getElementById("phone").value.trim();
     const dob = document.getElementById("dob").value;
     const address = document.getElementById("address").value.trim();
     const notes = document.getElementById("notes").value.trim();
 
-    if (!name || !phone || !dob) {
+    if (!username || !password || !gmail || !name || !phone || !dob) {
       statusDiv().innerText =
-        "Please fill in all mandatory fields: Full name, phone number, and DOB.";
+        "Please fill in all mandatory fields: Username, Password, Gmail, Full name, phone number, and DOB.";
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@gmail\.com$/;
+    if (!emailRegex.test(gmail)) {
+      statusDiv().innerText = "Please enter a valid Gmail address.";
+      return;
+    }
+
+    if (username.length < 3) {
+      statusDiv().innerText = "Username must be at least 3 characters long.";
+      return;
+    }
+
+    if (password.length < 6) {
+      statusDiv().innerText = "Password must be at least 6 characters long.";
       return;
     }
 
@@ -47,6 +66,9 @@ async function initializeSignupPage() {
           "x-api-key": EXTENSION_SECRET_KEY,
         },
         body: JSON.stringify({
+          username,
+          password,
+          gmail,
           name,
           phone,
           dob,

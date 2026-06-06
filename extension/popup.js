@@ -21,6 +21,8 @@ var container = document.getElementById("container");
 var missingTeacherScreen = document.getElementById("missingTeacherScreen");
 var addClassScreen = document.getElementById("addClassScreen");
 var addStudentsScreen = document.getElementById("addStudentsScreen");
+var loginScreen = document.getElementById("loginScreen");
+var forgotPasswordScreen = document.getElementById("forgotPasswordScreen");
 var menuButton = document.getElementById("menuButton");
 var menuOptions = document.getElementById("menuOptions");
 var classDropdown = document.getElementById("classDropdown");
@@ -43,6 +45,8 @@ function handleAfterLogout() {
   missingTeacherScreen.style.display = "none";
   addClassScreen.style.display = "none";
   addStudentsScreen.style.display = "none";
+  loginScreen.style.display = "block";
+  forgotPasswordScreen.style.display = "none";
   menuButton.style.display = "none";
   menuOptions.classList.add("hidden");
   loginBtn.style.display = "block";
@@ -82,7 +86,7 @@ async function loadTeacherInfo() {
       "x-api-key": EXTENSION_SECRET_KEY,
     },
   });
-  if (response.status === 404) {
+  if (response.status === 403) {
     alert("You're not registed. Please contact admin to use the system.");
     return null;
   }
@@ -216,6 +220,31 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   document.getElementById("saveClassBtn").onclick = saveNewClass;
+
+  // Login method switcher
+  document.getElementById("googleTab").onclick = () => switchLoginMethod("google");
+  document.getElementById("usernameTab").onclick = () => switchLoginMethod("username");
+
+  // Username/Password login
+  document.getElementById("usernameLoginBtn").onclick = handleUsernamePasswordLogin;
+  document.getElementById("loginPassword").addEventListener("keypress", (e) => {
+    if (e.key === "Enter") handleUsernamePasswordLogin();
+  });
+
+  // Forgot password
+  document.getElementById("forgotPasswordLink").onclick = (e) => {
+    e.preventDefault();
+    showForgotPasswordScreen();
+  };
+
+  document.getElementById("cancelResetBtn").onclick = () => {
+    showLoginScreen();
+  };
+
+  document.getElementById("sendResetBtn").onclick = handleForgotPassword;
+  document.getElementById("resetIdentifier").addEventListener("keypress", (e) => {
+    if (e.key === "Enter") handleForgotPassword();
+  });
 });
 
 function showMissingTeacherScreen() {
@@ -223,6 +252,8 @@ function showMissingTeacherScreen() {
     "You haven't had info in the system, please create once.";
   container.style.display = "none";
   missingTeacherScreen.style.display = "block";
+  loginScreen.style.display = "none";
+  forgotPasswordScreen.style.display = "none";
   addClassScreen.style.display = "none";
   addStudentsScreen.style.display = "none";
   menuButton.style.display = "none";
@@ -393,6 +424,8 @@ export function showMainScreen() {
   missingTeacherScreen.style.display = "none";
   addClassScreen.style.display = "none";
   addStudentsScreen.style.display = "none";
+  loginScreen.style.display = "none";
+  forgotPasswordScreen.style.display = "none";
   menuButton.style.display = "inline-flex";
   loginBtn.style.display = "none";
   logoutBtn.style.display = "block";
@@ -404,6 +437,8 @@ async function showAddClassScreen() {
   missingTeacherScreen.style.display = "none";
   addClassScreen.style.display = "block";
   addStudentsScreen.style.display = "none";
+  loginScreen.style.display = "none";
+  forgotPasswordScreen.style.display = "none";
   statusDiv().innerText = "Create a new class for your account.";
   await fetchClassTypes();
   document.getElementById("newClassLesson").innerHTML = '<option value="">Select lesson</option>';
@@ -415,6 +450,8 @@ function showAddStudentsScreen() {
   missingTeacherScreen.style.display = "none";
   addClassScreen.style.display = "none";
   addStudentsScreen.style.display = "block";
+  loginScreen.style.display = "none";
+  forgotPasswordScreen.style.display = "none";
   statusDiv().innerText = "Add students into an existing class.";
 }
 
@@ -748,9 +785,13 @@ function checkEnableProcessButton() {
 
 //Get content by doc id and tab id
 async function processDocs() {
-  // processAllDocs.disabled = true;
-  const links = await fetchStudents(classDropdown.value);
-  // const links = parseDocLinks(document.getElementById("docLinks").value);
+  let docLinksInput = document.getElementById("docLinks").value.trim();
+  let links = [];
+  if (docLinksInput) {
+    links = parseDocLinks(docLinksInput);
+  } else {
+    links = await fetchStudents(classDropdown.value);
+  }
   if (!links.length) {
     processAllDocs.disabled = false;
     alert("No student documents found for this class.");
@@ -826,18 +867,18 @@ async function autoCheckExercises(studentsExerciseList) {
             statusDiv().innerText += `\n This exercise has been checked: ${student.docId}. Skip checking it again...`;
           } else {
               try {
-                const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
-                  method: "POST",
-                  headers: {
-                    Authorization: `Bearer ${currentToken}`,
-                    "Content-Type": "application/json",
-                    "x-api-key": EXTENSION_SECRET_KEY,
-                  },
-                  body: JSON.stringify({ items: quesAndAnsArr }),
-                });
+                // const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
+                //   method: "POST",
+                //   headers: {
+                //     Authorization: `Bearer ${currentToken}`,
+                //     "Content-Type": "application/json",
+                //     "x-api-key": EXTENSION_SECRET_KEY,
+                //   },
+                //   body: JSON.stringify({ items: quesAndAnsArr }),
+                // });
 
-                const result = await gradeResponse.json();
-                // const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
+                // const result = await gradeResponse.json();
+                const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
                 if (result.assistantText) {
                   await writeToGGDocFile(
                     result.assistantText,
@@ -863,6 +904,149 @@ async function autoCheckExercises(studentsExerciseList) {
   }
   // alert(`Đã chấm bài xong, bạn hãy review lại kết quả nhé!`);
   statusDiv().innerText += `\n Processing complete!\nGrading student's exercises completed! You can review the result!!`;
+}
+
+// Username/Password Login Functions
+function switchLoginMethod(method) {
+  const googleForm = document.getElementById("googleLoginForm");
+  const usernameForm = document.getElementById("usernameLoginForm");
+  const googleTab = document.getElementById("googleTab");
+  const usernameTab = document.getElementById("usernameTab");
+
+  if (method === "google") {
+    googleForm.classList.remove("hidden");
+    usernameForm.classList.add("hidden");
+    googleTab.classList.add("active");
+    usernameTab.classList.remove("active");
+  } else {
+    googleForm.classList.add("hidden");
+    usernameForm.classList.remove("hidden");
+    googleTab.classList.remove("active");
+    usernameTab.classList.add("active");
+  }
+}
+
+async function handleUsernamePasswordLogin() {
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value.trim();
+  const statusElement = document.getElementById("usernameLoginStatus");
+
+  if (!username || !password) {
+    statusElement.innerText = "Please enter both username and password.";
+    statusElement.style.color = "red";
+    return;
+  }
+
+  statusElement.innerText = "Logging in...";
+  statusElement.style.color = "black";
+
+  try {
+    const response = await fetch(`${DOMAIN_BE}/auth/username-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+      body: JSON.stringify({ username, password }),
+    });
+
+    if (response.status === 401) {
+      statusElement.innerText = "Invalid username or password.";
+      statusElement.style.color = "red";
+      return;
+    }
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      statusElement.innerText = data?.error || "Login failed. Please try again.";
+      statusElement.style.color = "red";
+      return;
+    }
+
+    const data = await response.json();
+    await chrome.storage.local.set({
+      access_token: data.access_token,
+      expiry_date: Date.now() + (data.expires_in || 3600) * 1000,
+      refresh_token: data.refresh_token || null,
+      refresh_token_expires_date: data.refresh_token_expires_date || null,
+    });
+
+    statusElement.innerText = "Login successful. Loading...";
+    statusElement.style.color = "green";
+    await sleep(500);
+    await handleAfterLogin();
+  } catch (error) {
+    console.error("Login error:", error);
+    statusElement.innerText = "Error connecting to server. Please try again.";
+    statusElement.style.color = "red";
+  }
+}
+
+async function handleForgotPassword() {
+  const identifier = document.getElementById("resetIdentifier").value.trim();
+  const statusElement = document.getElementById("resetStatus");
+
+  if (!identifier) {
+    statusElement.innerText = "Please enter your username or email.";
+    statusElement.style.color = "red";
+    return;
+  }
+
+  statusElement.innerText = "Sending reset link...";
+  statusElement.style.color = "black";
+
+  try {
+    const response = await fetch(`${DOMAIN_BE}/auth/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": EXTENSION_SECRET_KEY,
+      },
+      body: JSON.stringify({ identifier }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      statusElement.innerText = data?.error || "Failed to send reset link.";
+      statusElement.style.color = "red";
+      return;
+    }
+
+    statusElement.innerText = "Reset link sent! Check your email. You will be redirected shortly.";
+    statusElement.style.color = "green";
+    await sleep(2000);
+    showLoginScreen();
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    statusElement.innerText = "Error connecting to server. Please try again.";
+    statusElement.style.color = "red";
+  }
+}
+
+function showForgotPasswordScreen() {
+  container.style.display = "none";
+  missingTeacherScreen.style.display = "none";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "none";
+  loginScreen.style.display = "none";
+  forgotPasswordScreen.style.display = "block";
+  menuButton.style.display = "none";
+  loginBtn.style.display = "none";
+  logoutBtn.style.display = "none";
+  statusDiv().innerText = "Reset your password";
+}
+
+function showLoginScreen() {
+  container.style.display = "none";
+  missingTeacherScreen.style.display = "none";
+  addClassScreen.style.display = "none";
+  addStudentsScreen.style.display = "none";
+  loginScreen.style.display = "block";
+  forgotPasswordScreen.style.display = "none";
+  menuButton.style.display = "none";
+  loginBtn.style.display = "block";
+  logoutBtn.style.display = "none";
+  statusDiv().innerText = "Choose a login method";
 }
 
 document.getElementById("loginBtn").onclick = () => {
@@ -944,7 +1128,8 @@ async function getTabContent(docId, accessToken) {
     // 1. Find the tab recursively
     const targetTab = findTabByTitle(data.tabs, tabTitle);
     if (!targetTab || !targetTab.documentTab) {
-      throw new Error(`Tab with title ${tabTitle} not found.`);
+      statusDiv().innerText += `\n Tab with title ${tabTitle} not found in document ${docId}.`;
+      throw new Error(`Tab with title ${tabTitle} not found in this document.`);
     }
 
     // 2. Parse and return the text

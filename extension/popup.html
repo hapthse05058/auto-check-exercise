@@ -47,6 +47,48 @@
           Process All Documents
         </button>
       </div>
+      <div id="loginScreen">
+        <div class="login-panel">
+          <h4>Login</h4>
+          <div class="login-methods">
+            <div class="method-tab active" id="googleTab">Google Login</div>
+            <div class="method-tab" id="usernameTab">Username/Password</div>
+          </div>
+          <div id="googleLoginForm" class="login-form">
+            <p>Click the login button at the top to proceed with Google OAuth</p>
+          </div>
+          <div id="usernameLoginForm" class="login-form hidden">
+            <div class="form-field">
+              <label for="loginUsername">Username</label>
+              <input id="loginUsername" type="text" placeholder="Enter your username" />
+            </div>
+            <div class="form-field">
+              <label for="loginPassword">Password</label>
+              <input id="loginPassword" type="password" placeholder="Enter your password" />
+            </div>
+            <button class="primary-btn" id="usernameLoginBtn">Login</button>
+            <div class="forgot-password-link">
+              <a href="#" id="forgotPasswordLink">Forgot password?</a>
+            </div>
+            <div id="usernameLoginStatus" class="mb-1"></div>
+          </div>
+        </div>
+      </div>
+      <div id="forgotPasswordScreen" class="hidden">
+        <div class="form-panel">
+          <h4>Reset Password</h4>
+          <p>Enter your username or email to receive a password reset link</p>
+          <div class="form-field">
+            <label for="resetIdentifier">Username or Email</label>
+            <input id="resetIdentifier" type="text" placeholder="Enter username or email" />
+          </div>
+          <div class="action-row">
+            <button class="logout-btn" id="cancelResetBtn">Cancel</button>
+            <button class="primary-btn" id="sendResetBtn">Send Reset Link</button>
+          </div>
+          <div id="resetStatus" class="mb-1"></div>
+        </div>
+      </div>
       <div id="addClassScreen" class="hidden">
         <div class="form-panel">
           <h4>Create New Class</h4>
