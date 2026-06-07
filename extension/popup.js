@@ -179,7 +179,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     showAddStudentsScreen();
     menuOptions.classList.add("hidden");
   };
-
   document.getElementById("missingTeacherCancel").onclick = () => {
     handleAfterLogout();
   };
@@ -233,10 +232,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // Forgot password
-  document.getElementById("forgotPasswordLink").onclick = (e) => {
-    e.preventDefault();
-    showForgotPasswordScreen();
-  };
+  // document.getElementById("forgotPasswordLink").onclick = (e) => {
+  //   e.preventDefault();
+  //   showForgotPasswordScreen();
+  // };
 
   document.getElementById("cancelResetBtn").onclick = () => {
     showLoginScreen();
@@ -886,18 +885,18 @@ async function autoCheckExercises(studentsExerciseList) {
             statusDiv().innerText += `\n This exercise has been checked: ${student.docId}. Skip checking it again...`;
           } else {
               try {
-                // const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
-                //   method: "POST",
-                //   headers: {
-                //     Authorization: `Bearer ${currentToken}`,
-                //     "Content-Type": "application/json",
-                //     "x-api-key": EXTENSION_SECRET_KEY,
-                //   },
-                //   body: JSON.stringify({ items: quesAndAnsArr }),
-                // });
+                const gradeResponse = await fetch(`${DOMAIN_BE}/grade`, {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${currentToken}`,
+                    "Content-Type": "application/json",
+                    "x-api-key": EXTENSION_SECRET_KEY,
+                  },
+                  body: JSON.stringify({ items: quesAndAnsArr }),
+                });
 
-                // const result = await gradeResponse.json();
-                const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
+                const result = await gradeResponse.json();
+                // const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
                 if (result.assistantText) {
                   await writeToGGDocFile(
                     result.assistantText,

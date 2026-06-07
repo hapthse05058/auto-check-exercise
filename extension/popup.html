@@ -11,7 +11,7 @@
   <body>
     <div class="extension-container">
       <div class="mb-1 header-row">
-        <h3 class="m-0">Auto review exercises tool - For Basic classes</h3>
+        <h3 class="m-0">AI Exercise Checker tool - For Basic classes</h3>
         <div class="header-right">
           <div class="menu-wrapper">
             <button id="menuButton" class="menu-btn" title="Menu">☰</button>
@@ -21,6 +21,9 @@
               </button>
               <button class="menu-option" id="openAddStudents">
                 Add students into a class
+              </button>
+              <button class="menu-option" id="contactSupport">
+                Contact for support: phamhongha.innerpiece@gmail.com
               </button>
             </div>
           </div>
@@ -149,8 +152,8 @@
             </select>
           </div>
           <div class="action-row">
-            <button class="logout-btn" id="classBackBtn">Back</button>
-            <button class="primary-btn" id="saveClassBtn">Save</button>
+            <button class="logout-btn" id="classBackBtn">Back To Homepage</button>
+            <button class="primary-btn" id="saveClassBtn">Save Class</button>
           </div>
           <div id="classStatus" class="mb-1"></div>
         </div>
@@ -261,8 +264,8 @@
         </div>
       </div>
       <div id="result"></div>
+      <div class="mb-1" id="status"></div>
     </div>
-    <div class="mb-1" id="status"></div>
     <script type="module" src="addNewStudents.js"></script>
     <script type="module" src="popup.js"></script>
   </body>

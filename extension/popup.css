@@ -34,7 +34,7 @@ h3 {
   cursor: pointer;
 }
 .extension-container {
-  width: var(--w-50);
+  width: 100%;
 }
 .header-row {
   display: flex;
