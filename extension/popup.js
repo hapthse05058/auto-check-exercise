@@ -1545,7 +1545,7 @@ function wasExerciseReviewedByAI(exercise) {
       const row = contentContainer[j];
       const firstCellText = row.tableCells[0].content
         .map((p) =>
-          p.paragraph.elements.map((e) => e.textRun?.content || "").join(""),
+          p?.paragraph?.elements?.map((e) => e.textRun?.content || "").join(""),
         )
         .join("")
         .trim();
@@ -1555,7 +1555,7 @@ function wasExerciseReviewedByAI(exercise) {
         const targetCell = row.tableCells[cellIndex];
         const targetCellContent = targetCell.content
           .map((p) =>
-            p.paragraph.elements.map((e) => e.textRun?.content || "").join(""),
+            p?.paragraph?.elements?.map((e) => e.textRun?.content || "").join(""),
           )
           .join("")
           .trim();
@@ -1597,9 +1597,7 @@ async function writeToGGDocFile(agentResponse, student, accessToken) {
           const row = contentContainer.at(-1); //handle last row to add teacher overall feedback
           const firstCellText = row.tableCells[0].content
             .map((p) =>
-              p.paragraph.elements
-                .map((e) => e.textRun?.content || "")
-                .join(""),
+              p?.paragraph?.elements?.map((e) => e.textRun?.content || "").join(""),
             )
             .join("")
             .trim();
@@ -1627,8 +1625,7 @@ async function writeToGGDocFile(agentResponse, student, accessToken) {
           const row = contentContainer[j];
           const firstCellText = row.tableCells[0].content
             .map((p) =>
-              p.paragraph.elements
-                .map((e) => e.textRun?.content || "")
+              p?.paragraph?.elements?.map((e) => e.textRun?.content || "")
                 .join(""),
             )
             .join("")
@@ -1655,7 +1652,7 @@ async function writeToGGDocFile(agentResponse, student, accessToken) {
       // 4. Tạo Styled Requests (Xử lý in đậm **)
       if (targetStartIndex !== -1) {
         const styledReqs = createStyledTextRequests(
-          feedbackText,
+          feedbackText.replace(/\n/g, ""),
           targetStartIndex,
           TAB_ID,
         );
@@ -1672,7 +1669,6 @@ async function writeToGGDocFile(agentResponse, student, accessToken) {
     // 3. Làm phẳng mảng để gửi đi
     let finalRequests = groupedRequests.flatMap((group) => group.subRequests);
     // Sắp xếp lại để tránh lỗi index khi chèn nhiều đoạn
-    // finalRequests.sort((a, b) => b.insertText?.location.index - a.insertText?.location.index);
     // 5. Gửi batchUpdate
     if (finalRequests.length > 0) {
       const updateResponse = await fetch(
@@ -1829,7 +1825,7 @@ function createStyledTextRequests(text, baseIndex, tabId) {
     requests.push({
       insertText: {
         location: { index: finalStart, tabId: tabId },
-        text: remainingText,
+        text: remainingText.replaceAll(/\\n/g, ""),
       },
     });
     stylesToApply.push({
