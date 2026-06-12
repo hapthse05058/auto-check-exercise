@@ -1,7 +1,7 @@
-﻿import { DOMAIN_BE_DEV, DOMAIN_BE, EXTENSION_SECRET_KEY } from "./config.js";
+﻿import { DOMAIN_BE_DEV, DOMAIN_BE, EXTENSION_SECRET_KEY, PROJECT_NUMBER } from "./config.js";
 
 // end create fake data
-const project_number = "159733287448";
+const project_number = PROJECT_NUMBER;
 const statusDiv = () => document.getElementById("status");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // start create fake data
@@ -552,6 +552,69 @@ export async function ensureValidToken() {
   }
 }
 
+/**
+ * Returns a token valid for the Google Docs API (docs.googleapis.com).
+ *
+ * - Google OAuth login: no separate Google token is stored, so the backend
+ *   `access_token` IS a real Google token — fall back to ensureValidToken().
+ * - Username/password login: a `google_access_token` (service account) is
+ *   stored separately. Use it while valid; re-mint via /auth/google-token when
+ *   it expires. The JWT `access_token` must NOT be sent to Google (it 401s).
+ */
+export async function ensureValidGoogleToken() {
+  const result = await new Promise((resolve) => {
+    chrome.storage.local.get(
+      ["google_access_token", "google_token_expiry"],
+      resolve,
+    );
+  });
+
+  // No separate Google token => Google-login user; access_token works for Docs.
+  if (!result.google_access_token) {
+    return await ensureValidToken();
+  }
+
+  const now = Date.now();
+  // Reuse while it has more than 2 minutes left.
+  if (result.google_token_expiry && result.google_token_expiry - now > 120000) {
+    return result.google_access_token;
+  }
+
+  // Expired/near expiry: mint a fresh one from the backend using our JWT.
+  const backendToken = await ensureValidToken();
+  const response = await fetch(`${DOMAIN_BE}/auth/google-token`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${backendToken}`,
+      "x-api-key": EXTENSION_SECRET_KEY,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to refresh Google access token for Docs API");
+  }
+
+  const data = await response.json();
+  await chrome.storage.local.set({
+    google_access_token: data.google_access_token,
+    google_token_expiry: Date.now() + (data.expires_in || 3600) * 1000,
+  });
+  return data.google_access_token;
+}
+
+/**
+ * True when the current session uses the service-account Google token
+ * (username/password login). In that case the Docs API must NOT receive the
+ * `x-goog-user-project` header — the service account lacks serviceusage on that
+ * project, which causes a 403 on writes. Gmail-login tokens keep the header.
+ */
+async function isServiceAccountGoogleToken() {
+  const result = await new Promise((resolve) => {
+    chrome.storage.local.get(["google_access_token"], resolve);
+  });
+  return !!result.google_access_token;
+}
+
 async function refreshSilentToken() {
   const result = await new Promise((resolve) => {
     chrome.storage.local.get(
@@ -562,6 +625,7 @@ async function refreshSilentToken() {
   
   // Make these functions globally available for addNewStudents.js
   window.ensureValidToken = ensureValidToken;
+  window.ensureValidGoogleToken = ensureValidGoogleToken;
   window.fetchClasses = fetchClasses;
   window.showMainScreen = showMainScreen;
   window.DOMAIN_BE = DOMAIN_BE;
@@ -596,6 +660,13 @@ async function refreshSilentToken() {
       expiry_date: data.expiry_date,
       refresh_token: data.refresh_token,
       refresh_token_expires_date: data.refresh_token_expires_date,
+      // Refresh the Google Docs token too (present for username/password login).
+      ...(data.google_access_token
+        ? {
+            google_access_token: data.google_access_token,
+            google_token_expiry: Date.now() + 3600 * 1000,
+          }
+        : {}),
     });
 
     await handleAfterLogin();
@@ -824,7 +895,8 @@ async function processDocs() {
     statusDiv().innerText = `Processing Doc: ${student.docId}...`;
     try {
       // Trước mỗi lần gọi API lớn, nên check lại token nếu list docs quá dài
-      accessToken = await ensureValidToken();
+      // Google Docs API needs a REAL Google token, not the backend JWT.
+      accessToken = await ensureValidGoogleToken();
 
       const doc = await getTabContent(student.docId, accessToken);
       if (!doc) continue;
@@ -898,10 +970,12 @@ async function autoCheckExercises(studentsExerciseList) {
                 const result = await gradeResponse.json();
                 // const result = await contentMain.then((module) => module.fakeApiResponse);//fake data
                 if (result.assistantText) {
+                  // Writing to the doc needs a REAL Google token, not the JWT.
+                  const googleToken = await ensureValidGoogleToken();
                   await writeToGGDocFile(
                     result.assistantText,
                     student,
-                    currentToken,
+                    googleToken,
                   );
                 }
               } catch(err) {
@@ -987,6 +1061,12 @@ async function handleUsernamePasswordLogin() {
       expiry_date: Date.now() + (data.expires_in || 3600) * 1000,
       refresh_token: data.refresh_token || null,
       refresh_token_expires_date: data.refresh_token_expires_date || null,
+      // Real Google token (service account) for the Google Docs API.
+      // `access_token` above is a JWT valid for THIS backend only.
+      google_access_token: data.google_access_token || null,
+      google_token_expiry: data.google_access_token
+        ? Date.now() + (data.expires_in || 3600) * 1000
+        : null,
     });
 
     statusElement.innerText = "Login successful. Loading...";
@@ -1290,15 +1370,16 @@ document.getElementById("processAllDocs").addEventListener("click", (e) => {
 });
 
 document.getElementById("logoutBtn").onclick = () => {
+  const keysToClear = ["access_token", "google_access_token", "google_token_expiry"];
   chrome.identity.getAuthToken({ interactive: false }, (token) => {
     if (token) {
       chrome.identity.removeCachedAuthToken({ token }, () => {
-        chrome.storage.local.remove("access_token", () => {
+        chrome.storage.local.remove(keysToClear, () => {
           statusDiv().innerText = PLEASE_LOGIN_MESSAGE;
         });
       });
     } else {
-      chrome.storage.local.remove("access_token", () => {
+      chrome.storage.local.remove(keysToClear, () => {
         statusDiv().innerText = PLEASE_LOGIN_MESSAGE;
       });
     }
@@ -1671,15 +1752,21 @@ async function writeToGGDocFile(agentResponse, student, accessToken) {
     // Sắp xếp lại để tránh lỗi index khi chèn nhiều đoạn
     // 5. Gửi batchUpdate
     if (finalRequests.length > 0) {
+      const updateHeaders = {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      };
+      // Only end-user (Gmail) tokens need a quota project. For the service
+      // account token (username/password login) this header triggers a 403
+      // because the SA lacks serviceusage on that project — so omit it.
+      if (!(await isServiceAccountGoogleToken())) {
+        updateHeaders["x-goog-user-project"] = project_number;
+      }
       const updateResponse = await fetch(
         `https://docs.googleapis.com/v1/documents/${DOC_ID}:batchUpdate`,
         {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-            "x-goog-user-project": project_number, // Hãy đảm bảo biến này đã được định nghĩa
-          },
+          headers: updateHeaders,
           body: JSON.stringify({ requests: finalRequests }),
         },
       );
